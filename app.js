@@ -256,7 +256,7 @@
     D.rooms.forEach((room) => {
       if ($('#tab-' + room.id)) return;
       const sec = document.createElement('section');
-      sec.className = 'tab';
+      sec.className = 'tab roomtab';
       sec.id = 'tab-' + room.id;
       sec.setAttribute('aria-label', room.name);
       sec.innerHTML = roomHTML(room);

@@ -765,7 +765,7 @@ table.diet tbody tr:last-child th, table.diet tbody tr:last-child td { border-bo
 .foot p { margin: 12px 0 0; font-size: 11.5px; color: #B3AA98; }
 
 /* ── 홈 대시보드 (IMG_9060 레퍼런스) ── */
-body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+body { min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .wrap { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 
 .live {
@@ -1007,16 +1007,16 @@ body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 }
 
 @media (min-width: 880px) {
-  main .tab.is-on:not(#tab-office) {
+  main .tab.roomtab.is-on {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 16px;
     align-items: start;
   }
-  main .tab.is-on:not(#tab-office) .roomhead,
-  main .tab.is-on:not(#tab-office) .roombubble,
-  main .tab.is-on:not(#tab-office) .roomfoot { grid-column: 1 / -1; }
-  main .tab.is-on:not(#tab-office) .card { margin-top: 0; }
-  main .tab.is-on:not(#tab-office) .card.part.wide { grid-column: 1 / -1; }
-  main .tab.is-on:not(#tab-office) .roomfoot { margin-top: 4px; }
+  main .tab.roomtab.is-on .roomhead,
+  main .tab.roomtab.is-on .roombubble,
+  main .tab.roomtab.is-on .roomfoot { grid-column: 1 / -1; }
+  main .tab.roomtab.is-on .card { margin-top: 0; }
+  main .tab.roomtab.is-on .card.part.wide { grid-column: 1 / -1; }
+  main .tab.roomtab.is-on .roomfoot { margin-top: 4px; }
 }
