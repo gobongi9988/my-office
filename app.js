@@ -1186,7 +1186,11 @@
     if (style) {
       const id = style.dataset.mealid;
       const st = loadMeal(id);
-      st.style = style.dataset.mealstyle;
+      const next = style.dataset.mealstyle;
+      if (st.style !== next) {
+        st.style = next;
+        st.plan = buildMealPlan(MEALS[id], next);
+      }
       saveMeal(id, st);
       renderMeal(id);
       renderHome();
