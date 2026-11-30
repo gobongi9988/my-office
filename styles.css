@@ -505,7 +505,7 @@ table.diet tbody tr:last-child th, table.diet tbody tr:last-child td { border-bo
   .tiles { grid-template-columns: repeat(4, 1fr); gap: 10px; }
   .tile { padding: 13px 14px; }
   .map { margin: 0 18px 18px; max-width: 640px; margin-left: auto; margin-right: auto; }
-  .mapcard .bubble { max-width: 604px; margin-left: auto; margin-right: auto; }
+  .mapcard .bubble { width: fit-content; max-width: 604px; margin-left: auto; margin-right: auto; }
   .roombubble { margin-top: 20px; }
   .card-head, .part-head { padding-left: 20px; padding-right: 20px; }
   .desc, .linkrow, .chips.small, .booklist { padding-left: 20px; padding-right: 20px; }
