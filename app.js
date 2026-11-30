@@ -83,6 +83,117 @@
     const w = ['일', '월', '화', '수', '목', '금', '토'][new Date(p[0], p[1] - 1, p[2]).getDay()];
     return p[1] + '월 ' + p[2] + '일(' + w + ')';
   }
+  function mdText(dateStr) {
+    if (!dateStr) return '';
+    const p = dateStr.split('-').map(Number);
+    return p[1] + '/' + p[2];
+  }
+  function d2t(s) { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]).getTime(); }
+  function t2d(t) {
+    const d = new Date(t);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function addDays(s, n) { return t2d(d2t(s) + n * 86400000); }
+  function diffDays(a, b) { return Math.round((d2t(b) - d2t(a)) / 86400000); }
+  function todayStr() { return t2d(Date.now()); }
+  function ddayText(dateStr) {
+    const d = diffDays(todayStr(), dateStr);
+    if (d === 0) return '오늘';
+    if (d === 1) return '내일';
+    if (d > 1) return 'D-' + d;
+    if (d === -1) return '어제';
+    return 'D+' + (-d) + ' 지남';
+  }
+
+  /* ── 생리·컨디션 케어 ── */
+  const CYCLE_TAGS = ['피로', '붓기', '생리통', '두통', '식욕 증가', '복부 팽만', '가슴 통증', '짜증·예민', '컨디션 좋음'];
+  const PHASE_TIPS = {
+    '생리기': '체온과 기운이 가장 낮은 구간이에요. 철분(소고기·시금치·두부)과 따뜻한 물, 7시간 수면을 챙기고 운동은 산책·가벼운 스트레칭 정도로.',
+    '난포기': '기운이 올라오는 구간이에요. 근력·유산소 강도를 올려도 좋고, 단백질은 끼니마다 한 손바닥씩.',
+    '배란기': '배란 점액이나 아랫배 묵직함이 나타날 수 있어요. 운동 강도는 올려도 되지만 수분을 자주 챙기세요.',
+    '황체기': '체온이 0.3~0.5도 오르고 붓기·식욕이 늘어나는 구간이에요. 나트륨과 단 음료를 줄이고 저녁 산책 20분, 마그네슘(견과·바나나)을 챙기세요.'
+  };
+  const SYMPTOM_TIPS = {
+    '피로': '피로가 크면 철분·비타민B군과 수면 시간을 먼저 챙기세요.',
+    '붓기': '붓기는 나트륨과 정제 탄수화물을 줄이고 물을 충분히 마시면 가라앉아요.',
+    '생리통': '아랫배 온찜질 15분과 마그네슘·오메가3가 도움이 돼요. 진통제는 성분을 확인하고 드세요.',
+    '두통': '수분과 카페인 양을 조절하고 목·어깨 스트레칭을 5분 해보세요.',
+    '식욕 증가': '단백질·채소를 먼저 먹고 단당은 뒤로 미루면 하루 총량이 줄어요.',
+    '복부 팽만': '탄산·유제품을 잠시 줄이고 따뜻한 차 한 잔이 도움이 돼요.',
+    '가슴 통증': '카페인을 줄이고 부드러운 브라로 바꿔보세요.',
+    '짜증·예민': '카페인을 반으로 줄이고 10분 햇빛 산책을 해보세요.',
+    '컨디션 좋음': '컨디션이 좋은 날엔 운동 강도를 올려도 돼요. 무리한 건 다음 날로 넘기고요.'
+  };
+
+  function loadCycle() {
+    let saved = null;
+    try {
+      const raw = localStorage.getItem(NS + 'cycle');
+      saved = raw ? JSON.parse(raw) : null;
+    } catch (e) { saved = null; }
+    const base = {
+      periods: [], cycleLength: 28, manualCycle: false, symptoms: {}, showInSchedule: true
+    };
+    const c = Object.assign(base, clone(D.cycle || {}), (saved && typeof saved === 'object') ? saved : {});
+    if (!Array.isArray(c.periods)) c.periods = [];
+    if (!c.symptoms || typeof c.symptoms !== 'object' || Array.isArray(c.symptoms)) c.symptoms = {};
+    c.cycleLength = Number(c.cycleLength) || 28;
+    return c;
+  }
+  function saveCycle(c) {
+    try { localStorage.setItem(NS + 'cycle', JSON.stringify(c)); } catch (e) {}
+  }
+
+  function cycleState() {
+    const c = loadCycle();
+    const today = todayStr();
+    const all = c.periods.filter((p) => p && p.start).map((p) => p.start).sort();
+    const starts = all.filter((s) => diffDays(s, today) >= 0);
+    const st = { c: c, today: today, empty: !all.length, futureOnly: !starts.length && !!all.length };
+    if (!all.length) return st;
+    if (!starts.length) return st;
+
+    const gaps = [];
+    for (let i = 1; i < starts.length; i++) {
+      const g = diffDays(starts[i - 1], starts[i]);
+      if (g >= 15 && g <= 60) gaps.push(g);
+    }
+    const autoCycle = gaps.length ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : null;
+    const len = c.manualCycle ? c.cycleLength : (autoCycle || c.cycleLength || 28);
+
+    const plens = c.periods
+      .filter((p) => p && p.start && p.end && diffDays(p.start, p.end) >= 0)
+      .map((p) => diffDays(p.start, p.end) + 1)
+      .filter((n) => n >= 1 && n <= 12);
+    const autoPeriod = plens.length ? Math.round(plens.reduce((a, b) => a + b, 0) / plens.length) : null;
+    const plen = autoPeriod || 5;
+
+    const lastStart = starts[starts.length - 1];
+    const nextStart = addDays(lastStart, len);
+    const ovulation = addDays(nextStart, -14);
+    const fertileStart = addDays(ovulation, -5);
+    const fertileEnd = addDays(ovulation, 1);
+    const cycleDay = diffDays(lastStart, today) + 1;
+    const ovuDay = len - 14 + 1;
+
+    let phase;
+    if (cycleDay <= plen) phase = '생리기';
+    else if (cycleDay < ovuDay - 1) phase = '난포기';
+    else if (cycleDay <= ovuDay + 1) phase = '배란기';
+    else phase = '황체기';
+
+    const spread = gaps.length >= 2 ? Math.max.apply(null, gaps) - Math.min.apply(null, gaps) : null;
+    const regular = spread === null ? null : spread <= 7;
+
+    return Object.assign(st, {
+      starts: starts, gaps: gaps, autoCycle: autoCycle, len: len,
+      autoPeriod: autoPeriod, plen: plen, lastStart: lastStart,
+      nextStart: nextStart, ovulation: ovulation, fertileStart: fertileStart, fertileEnd: fertileEnd,
+      cycleDay: cycleDay, phase: phase, spread: spread, regular: regular,
+      late: cycleDay > len ? cycleDay - len : 0,
+      todayTags: (c.symptoms[today] || []).slice()
+    });
+  }
 
   /* ── 탭 ── */
   const TABS = [{ id: 'office', emoji: '▦', name: '오피스' }].concat(
@@ -179,19 +290,36 @@
     if (b) b.innerHTML = bubbleHTML();
   }
 
-  /* 오피스 지도 위 — 4개 방 말풍선 핀 */
+  /* 오피스 지도 위 — 4개 방 말풍선 핀 (풍선처럼 둥실둥실: 핀마다 다른 주기·위상) */
+  const FLOAT = [
+    { dur: '3.6s', del: '-0.3s' },
+    { dur: '4.1s', del: '-1.4s' },
+    { dur: '3.4s', del: '-2.1s' },
+    { dur: '4.4s', del: '-0.9s' }
+  ];
   function pinsHTML() {
-    return D.rooms.map((r) => {
+    return D.rooms.map((r, i) => {
       const at = (r.map && r.map.at) || [50, 50];
       const note = String((r.map && r.map.note) || '').replace(/\{\{day\}\}/g, todayName());
+      const f = FLOAT[i % FLOAT.length];
       return (
-        '<button type="button" class="pin tone-' + esc(r.tone) + '" style="--x:' + at[0] + '%;--y:' + at[1] + '%" data-goto="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 방 열기">' +
+        '<button type="button" class="pin tone-' + esc(r.tone) + '" style="--x:' + at[0] + '%;--y:' + at[1] + '%;--fdur:' + f.dur + ';--fdel:' + f.del + '" data-goto="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 방 열기">' +
           '<span class="phead"><span class="pemoji" aria-hidden="true">' + r.emoji + '</span>' +
             '<span class="pname">' + esc(r.name) + '</span></span>' +
           (note ? '<span class="pnote">' + esc(note) + '</span>' : '') +
         '</button>'
       );
-    }).join('');
+    }).join('') + todoPinHTML();
+  }
+
+  /* 지도 왼쪽 아래 — 이번 달 투두 미니 핀 */
+  function todoPinHTML() {
+    const m = Number(todoMonth.split('-')[1]);
+    return (
+      '<button type="button" class="pin pin-todo" style="--x:14%;--y:91%;--fdur:3.9s;--fdel:-2.6s" data-goto="office" data-part="todoCard" aria-label="' + m + '월 투두리스트로 이동">' +
+        '<span class="phead"><span class="pemoji" aria-hidden="true">✅</span><span class="pname">' + m + '월 투두</span></span>' +
+      '</button>'
+    );
   }
 
   function renderPins() {
@@ -208,6 +336,201 @@
     return faceHTML() + '<div class="btext">' + lines.map((t, i) =>
       '<p class="bline' + (i === 0 ? ' bmain' : '') + '">' + esc(t) + '</p>'
     ).join('') + '</div>';
+  }
+
+  /* ── 월별 투두리스트 ── */
+  function monthKeyOf(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+  let todoMonth = monthKeyOf(new Date());
+  function monthLabel(mk) {
+    const p = String(mk).split('-');
+    return Number(p[0]) + '년 ' + Number(p[1]) + '월';
+  }
+  function loadTodo(mk) {
+    let items = null;
+    try {
+      const raw = localStorage.getItem(NS + 'todo.' + mk);
+      items = raw ? JSON.parse(raw) : null;
+    } catch (e) { items = null; }
+    return Array.isArray(items) ? items : [];
+  }
+  function saveTodo(mk, items) {
+    try { localStorage.setItem(NS + 'todo.' + mk, JSON.stringify(items)); } catch (e) {}
+  }
+  function shiftMonth(mk, n) {
+    const p = String(mk).split('-').map(Number);
+    return monthKeyOf(new Date(p[0], p[1] - 1 + n, 1));
+  }
+  function todoRows(mk) {
+    const items = loadTodo(mk);
+    if (!items.length) return '<div class="empty">' + esc(monthLabel(mk)) + '에 적어둔 일이 없어요. 아래에 적으면 여기에 쌓여요.</div>';
+    return items.map((it) =>
+      '<div class="row">' +
+        '<button type="button" class="ck' + (it.done ? ' on' : '') + '" data-todock="' + esc(it.id) + '" aria-pressed="' + (!!it.done) + '" aria-label="완료 표시">' + checkSVG() + '</button>' +
+        '<span class="row-text' + (it.done ? ' done' : '') + '">' + esc(it.text) + '</span>' +
+        '<button type="button" class="del" data-tododel="' + esc(it.id) + '" aria-label="삭제">✕</button>' +
+      '</div>'
+    ).join('');
+  }
+  function todoHTML() {
+    return (
+      '<div class="todomonth">' +
+        '<button type="button" class="monbtn" data-todomove="-1" aria-label="이전 달">‹</button>' +
+        '<span class="monlabel">' + esc(monthLabel(todoMonth)) + '</span>' +
+        '<button type="button" class="monbtn" data-todomove="1" aria-label="다음 달">›</button>' +
+      '</div>' +
+      '<div class="list">' + todoRows(todoMonth) + '</div>' +
+      '<form class="add" data-addtodo>' +
+        '<input name="text" placeholder="' + esc(Number(todoMonth.split('-')[1]) + '월에 할 일') + '" maxlength="140" autocomplete="off" aria-label="할 일 추가">' +
+        '<button type="submit">추가</button>' +
+      '</form>'
+    );
+  }
+  function renderTodo() {
+    const host = $('#todoBody');
+    if (host) host.innerHTML = todoHTML();
+    const pin = $('.pin-todo .pname');
+    if (pin) pin.textContent = Number(todoMonth.split('-')[1]) + '월 투두';
+  }
+
+  /* ── 생리·컨디션 케어 ── */
+  function cycleFormHTML(s) {
+    return (
+      '<form class="add cycadd" data-addperiod>' +
+        '<div class="srow">' +
+          '<label class="cyc-f">시작<input type="date" name="start" max="' + esc(s.today) + '" value="' + esc(s.today) + '" aria-label="생리 시작일"></label>' +
+          '<label class="cyc-f">종료<input type="date" name="end" aria-label="생리 종료일 (선택)"></label>' +
+        '</div>' +
+        '<button type="submit">기록 추가</button>' +
+      '</form>'
+    );
+  }
+
+  function cycleHTML() {
+    const s = cycleState();
+    const c = s.c;
+    const checked = c.showInSchedule !== false;
+
+    const tagsHTML = CYCLE_TAGS.map((t) => {
+      const on = s.todayTags.indexOf(t) >= 0;
+      return '<button type="button" class="cyctag' + (on ? ' on' : '') + '" data-cyctag="' + esc(t) + '" aria-pressed="' + on + '">' + esc(t) + '</button>';
+    }).join('');
+
+    const tagBlock =
+      '<div class="cyc-block">' +
+        '<div class="cyc-block-head">오늘 컨디션<span>눌러서 체크</span></div>' +
+        '<div class="cyctags">' + tagsHTML + '</div>' +
+      '</div>';
+
+    const recs = c.periods.slice().sort((a, b) => (a.start < b.start ? 1 : a.start > b.start ? -1 : 0)).map((p) => {
+      const days = p.end ? diffDays(p.start, p.end) + 1 : null;
+      const endText = p.end ? (p.end.slice(0, 7) === p.start.slice(0, 7) ? Number(p.end.split('-')[2]) + '일' : mdText(p.end)) : '';
+      return '<div class="cycrec">' +
+        '<span class="cycrec-d">' + esc(niceDate(p.start)) + (p.end ? ' ~ ' + esc(endText) : ' ~ 진행 중') + '</span>' +
+        (days ? '<span class="cycrec-n">' + days + '일</span>' : '') +
+        '<button type="button" class="del" data-cycdel="' + esc(p.id) + '" aria-label="기록 삭제">✕</button>' +
+      '</div>';
+    }).join('');
+
+    const recBlock =
+      '<div class="cyc-block">' +
+        '<div class="cyc-block-head">생리 기록<span>' + (c.periods.length ? c.periods.length + '건' : '아직 없음') + '</span></div>' +
+        (recs || '<div class="empty">기록을 넣으면 다음 예정일부터 계산해요.</div>') +
+        cycleFormHTML(s) +
+      '</div>';
+
+    const lenBlock =
+      '<div class="cyc-block">' +
+        '<div class="cyc-block-head">주기 설정<span>' +
+          (c.manualCycle ? '직접 설정' : (s.autoCycle ? '최근 ' + s.gaps.length + '회 평균 ' + s.autoCycle + '일' : '기본 28일')) +
+        '</span></div>' +
+        '<form class="cyc-len" data-setcycle>' +
+          '<input type="number" name="len" min="18" max="45" inputmode="numeric" value="' + s.len + '" aria-label="주기 일수">' +
+          '<span class="cyc-unit">일</span>' +
+          '<button type="submit">주기 저장</button>' +
+          (c.manualCycle ? '<button type="button" class="cyc-auto" data-autocycle>자동 평균</button>' : '') +
+        '</form>' +
+      '</div>';
+
+    const toggleBlock =
+      '<label class="cyc-toggle"><input type="checkbox" data-cycsched' + (checked ? ' checked' : '') + '>' +
+        '<span>오피스 일정·루틴에 예정일·배란일 함께 보기</span></label>';
+
+    if (s.empty) {
+      return (
+        '<div class="cyc-guide">최근 생리 시작일을 넣으면 배란일·예정일·주기별 건강 분석이 바로 나와요.</div>' +
+        recBlock + tagBlock + lenBlock + toggleBlock
+      );
+    }
+
+    if (s.futureOnly) {
+      return (
+        '<div class="cyc-guide">오늘 기준으로 지난 생리 시작일을 하나 넣어주시면 예정일·배란일과 주기 분석이 나와요. (지금은 미래 날짜만 기록되어 있어요)</div>' +
+        recBlock + tagBlock + lenBlock + toggleBlock
+      );
+    }
+
+    const lenFact = (s.len >= 21 && s.len <= 35) ? '정상 범위(21~35일)' : (s.len < 21 ? '21일보다 짧아요' : '35일보다 길어요');
+    const regFact = s.regular === null
+      ? '기록이 2회 이상 쌓이면 규칙성도 계산해요'
+      : (s.regular ? '최근 ' + s.gaps.length + '회 편차 ' + s.spread + '일 · 규칙적' : '최근 ' + s.gaps.length + '회 편차 ' + s.spread + '일 · 기복이 있어요');
+    const plenFact = (s.plen >= 3 && s.plen <= 7) ? '정상 범위(3~7일)' : '3~7일 범위를 벗어나요';
+
+    const tips = ['<li><b>' + esc(s.phase) + ' · 주기 ' + s.cycleDay + '일째</b><span>' + esc(PHASE_TIPS[s.phase]) + '</span></li>'];
+    s.todayTags.slice(0, 3).forEach((t) => {
+      if (SYMPTOM_TIPS[t]) tips.push('<li><b>' + esc(t) + '</b><span>' + esc(SYMPTOM_TIPS[t]) + '</span></li>');
+    });
+
+    const summary =
+      '<div class="cyc-hero">' +
+        '<div class="cyc-next">' +
+          '<span class="cyc-k">다음 생리 예정일</span>' +
+          '<strong>' + esc(niceDate(s.nextStart)) + '</strong>' +
+          '<span class="badge tone-pink">' + esc(ddayText(s.nextStart)) + '</span>' +
+        '</div>' +
+        '<div class="cyc-grid">' +
+          '<div><span>배란 예정일</span><b>' + esc(niceDate(s.ovulation)) + ' <i>' + esc(ddayText(s.ovulation)) + '</i></b></div>' +
+          '<div><span>가임기</span><b>' + esc(mdText(s.fertileStart)) + ' ~ ' + esc(mdText(s.fertileEnd)) + '</b></div>' +
+          '<div><span>현재 단계</span><b><em class="cyc-phase">' + esc(s.phase) + '</em> 주기 ' + s.cycleDay + '일째</b></div>' +
+          '<div><span>주기</span><b>' + s.len + '일 · ' + (c.manualCycle ? '직접 설정' : '자동') + '</b></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="cyc-analysis">' +
+        '<h4>오늘의 컨디션 분석</h4>' +
+        '<ul class="cyc-tips">' + tips.join('') + '</ul>' +
+        '<p class="cyc-facts">주기 ' + s.len + '일 · ' + esc(lenFact) + '<br>' +
+          '생리 기간 ' + s.plen + '일 · ' + esc(plenFact) + '<br>' +
+          (s.regular === null ? '규칙성 — 주기 간격이 2번 이상 쌓이면 계산해요' : '규칙성 — ' + esc(regFact)) + '</p>' +
+        (s.late > 0 ? '<p class="cyc-late">예정일이 ' + s.late + '일 지났어요. 기록이 빠졌는지 확인해 보세요.</p>' : '') +
+      '</div>';
+
+    return summary + recBlock + tagBlock + lenBlock + toggleBlock;
+  }
+
+  function renderCycleCard() {
+    const host = $('#cycleBody');
+    if (host) host.innerHTML = cycleHTML();
+  }
+
+  /* 오피스 일정·루틴에 함께 보이는 생리·배란 예정 */
+  function cycleSchedRows() {
+    const s = cycleState();
+    if (s.empty || s.futureOnly || s.c.showInSchedule === false) return '';
+    const rows = [
+      { label: '다음 생리 예정일', date: s.nextStart },
+      { label: '배란 예정일', date: s.ovulation }
+    ];
+    return rows.map((r) =>
+      '<div class="row sched-auto">' +
+        '<span class="autoicon" aria-hidden="true">🩸</span>' +
+        '<div class="grow">' +
+          '<div class="row-top"><span class="row-title">' + esc(r.label) + '</span>' +
+            '<span class="badge tone-pink">' + esc(ddayText(r.date)) + '</span></div>' +
+          '<div class="row-meta">' + esc(niceDate(r.date)) + ' 예상 · 자동</div>' +
+        '</div>' +
+      '</div>'
+    ).join('');
   }
 
   function schedRow(it, kind) {
@@ -240,10 +563,12 @@
       return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
     });
     const rts = loadSchedule('routine');
+    const autoRows = cycleSchedRows();
     return (
       '<div class="group">' +
-        '<div class="group-head"><span>다가오는 일정</span><span class="gnum">' + evs.length + '</span></div>' +
-        (evs.length ? evs.map((it) => schedRow(it, 'schedule')).join('') : '<div class="empty">아직 적어둔 일정이 없어요.</div>') +
+        '<div class="group-head"><span>다가오는 일정</span><span class="gnum">' + (evs.length + (autoRows ? 2 : 0)) + '</span></div>' +
+        autoRows +
+        (evs.length ? evs.map((it) => schedRow(it, 'schedule')).join('') : (autoRows ? '' : '<div class="empty">아직 적어둔 일정이 없어요.</div>')) +
       '</div>' +
       '<div class="group">' +
         '<div class="group-head"><span>반복 루틴</span><span class="gnum">' + rts.length + '</span></div>' +
@@ -324,22 +649,24 @@
       books = '<div class="booklist"><ul>' + part.books.map((b) => '<li>' + esc(b) + '</li>').join('') + '</ul>' +
         '<p class="books-note">내 책장 ' + (part.booksTotal || part.books.length) + '권' + (extra > 0 ? ' 중 자주 보는 ' + part.books.length + '권' : '') + ' · 빌릴 때 상호대차로</p></div>';
     }
-    const body = part.list
-      ? '<div class="list">' + listRows(part.list.id) + '</div>' +
-        '<form class="add" data-addlist="' + part.list.id + '">' +
-          '<input name="text" placeholder="' + esc(part.list.placeholder || '새 항목') + '" maxlength="140" autocomplete="off" aria-label="' + esc(part.title) + ' 항목 추가">' +
-          '<button type="submit">추가</button>' +
-        '</form>'
-      : (part.statusList
-        ? '<div class="list">' + statusRows(part.statusList) + '</div>' +
-          '<form class="add" data-addstatus="' + part.statusList.id + '">' +
-            '<input name="text" placeholder="' + esc(part.statusList.placeholder || '새 항목') + '" maxlength="140" autocomplete="off" aria-label="' + esc(part.title) + ' 추가">' +
+    const body = part.cycle
+      ? '<div id="cycleBody">' + cycleHTML() + '</div>'
+      : (part.list
+        ? '<div class="list">' + listRows(part.list.id) + '</div>' +
+          '<form class="add" data-addlist="' + part.list.id + '">' +
+            '<input name="text" placeholder="' + esc(part.list.placeholder || '새 항목') + '" maxlength="140" autocomplete="off" aria-label="' + esc(part.title) + ' 항목 추가">' +
             '<button type="submit">추가</button>' +
           '</form>'
-        : '');
+        : (part.statusList
+          ? '<div class="list">' + statusRows(part.statusList) + '</div>' +
+            '<form class="add" data-addstatus="' + part.statusList.id + '">' +
+              '<input name="text" placeholder="' + esc(part.statusList.placeholder || '새 항목') + '" maxlength="140" autocomplete="off" aria-label="' + esc(part.title) + ' 추가">' +
+              '<button type="submit">추가</button>' +
+            '</form>'
+          : ''));
 
     return (
-      '<article class="card part' + (part.table ? ' wide' : '') + '" data-part-id="' + key + '" id="' + key + '">' +
+      '<article class="card part' + ((part.table || part.cycle) ? ' wide' : '') + '" data-part-id="' + key + '" id="' + key + '">' +
         '<header class="part-head">' +
           '<span class="icon tone-' + (part.tone || room.tone) + '">' + (part.icon || room.emoji) + '</span>' +
           '<div class="part-title"><h3>' + esc(part.title) + '</h3>' + meta + '</div>' +
@@ -377,6 +704,28 @@
     });
     loadSchedule('schedule').forEach((it) => idx.push({ tab: 'office', part: 'schedCard', where: '일정 · 루틴', text: it.text + ' ' + (it.note || '') + ' ' + (it.when || ''), kind: '일정' }));
     loadSchedule('routine').forEach((it) => idx.push({ tab: 'office', part: 'schedCard', where: '일정 · 루틴', text: it.text + ' ' + (it.note || '') + ' ' + (it.when || ''), kind: '루틴' }));
+
+    // 월별 투두
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || k.indexOf(NS + 'todo.') !== 0) continue;
+        const mk = k.slice((NS + 'todo.').length);
+        loadTodo(mk).forEach((it) => idx.push({
+          tab: 'office', part: 'todoCard',
+          where: '[' + Number(mk.split('-')[1]) + '월 투두]',
+          text: it.text, kind: '할 일'
+        }));
+      }
+    } catch (e) {}
+
+    // 생리·컨디션
+    const cs = cycleState();
+    if (!cs.empty && !cs.futureOnly) {
+      idx.push({ tab: 'health', part: 'health-cycle', where: '건강·미용 · 생리·컨디션', text: '다음 생리 예정일 ' + niceDate(cs.nextStart) + ' ' + ddayText(cs.nextStart), kind: '주기' });
+      idx.push({ tab: 'health', part: 'health-cycle', where: '건강·미용 · 생리·컨디션', text: '배란 예정일 ' + niceDate(cs.ovulation) + ' · 가임기 ' + mdText(cs.fertileStart) + '~' + mdText(cs.fertileEnd), kind: '주기' });
+      (cs.todayTags || []).forEach((t) => idx.push({ tab: 'health', part: 'health-cycle', where: '건강·미용 · 생리·컨디션', text: '오늘 컨디션 ' + t, kind: '컨디션' }));
+    }
     return idx;
   }
 
@@ -422,6 +771,79 @@
   }
 
   /* ── 이벤트 ── */
+  document.addEventListener('click', (e) => {
+    const move = e.target.closest('[data-todomove]');
+    if (move) {
+      todoMonth = shiftMonth(todoMonth, Number(move.dataset.todomove) || 0);
+      renderTodo();
+      return;
+    }
+
+    const tck = e.target.closest('[data-todock]');
+    if (tck) {
+      const items = loadTodo(todoMonth).map((it) => it.id === tck.dataset.todock ? Object.assign({}, it, { done: !it.done }) : it);
+      saveTodo(todoMonth, items);
+      tck.classList.toggle('on');
+      tck.setAttribute('aria-pressed', tck.classList.contains('on'));
+      const row = tck.closest('.row');
+      const txt = row && row.querySelector('.row-text');
+      if (txt) txt.classList.toggle('done');
+      if (row) row.classList.toggle('is-done');
+      return;
+    }
+
+    const tdel = e.target.closest('[data-tododel]');
+    if (tdel) {
+      saveTodo(todoMonth, loadTodo(todoMonth).filter((it) => it.id !== tdel.dataset.tododel));
+      const host = tdel.closest('.list');
+      if (host) host.innerHTML = todoRows(todoMonth);
+      return;
+    }
+
+    const tag = e.target.closest('[data-cyctag]');
+    if (tag) {
+      const c = loadCycle();
+      const t = tag.dataset.cyctag;
+      const day = todayStr();
+      const list = (c.symptoms[day] || []).slice();
+      const i = list.indexOf(t);
+      if (i >= 0) list.splice(i, 1); else list.push(t);
+      if (list.length) c.symptoms[day] = list; else delete c.symptoms[day];
+      saveCycle(c);
+      renderCycleCard();
+      return;
+    }
+
+    const cdel = e.target.closest('[data-cycdel]');
+    if (cdel) {
+      const c = loadCycle();
+      c.periods = c.periods.filter((p) => p.id !== cdel.dataset.cycdel);
+      saveCycle(c);
+      renderCycleCard();
+      renderSched();
+      return;
+    }
+
+    const auto = e.target.closest('[data-autocycle]');
+    if (auto) {
+      const c = loadCycle();
+      c.manualCycle = false;
+      saveCycle(c);
+      renderCycleCard();
+      renderSched();
+      return;
+    }
+  });
+
+  document.addEventListener('change', (e) => {
+    if (e.target.matches('[data-cycsched]')) {
+      const c = loadCycle();
+      c.showInSchedule = !!e.target.checked;
+      saveCycle(c);
+      renderSched();
+    }
+  });
+
   document.addEventListener('click', (e) => {
     const gotoBtn = e.target.closest('[data-goto]');
     if (gotoBtn) {
@@ -501,6 +923,45 @@
 
   document.addEventListener('submit', (e) => {
     const form = e.target;
+    if (form.matches('[data-addtodo]')) {
+      e.preventDefault();
+      const input = form.querySelector('input[name="text"]');
+      const text = input.value.trim();
+      if (!text) { input.focus(); return; }
+      saveTodo(todoMonth, loadTodo(todoMonth).concat([{ id: uid(), text: text, done: false }]));
+      input.value = '';
+      const host = form.parentElement.querySelector('.list');
+      if (host) host.innerHTML = todoRows(todoMonth);
+      input.focus();
+      return;
+    }
+    if (form.matches('[data-addperiod]')) {
+      e.preventDefault();
+      const c = loadCycle();
+      const sInput = form.querySelector('[name="start"]');
+      const eInput = form.querySelector('[name="end"]');
+      const start = sInput.value;
+      let end = eInput.value;
+      if (!start) { sInput.focus(); return; }
+      if (end && diffDays(start, end) < 0) end = '';
+      if (c.periods.some((p) => p.start === start)) { sInput.value = ''; eInput.value = ''; return; }
+      c.periods.push({ id: uid(), start: start, end: end || '' });
+      saveCycle(c);
+      renderCycleCard();
+      renderSched();
+      return;
+    }
+    if (form.matches('[data-setcycle]')) {
+      e.preventDefault();
+      const c = loadCycle();
+      const n = Math.max(18, Math.min(45, Number(form.querySelector('[name="len"]').value) || 28));
+      c.cycleLength = n;
+      c.manualCycle = true;
+      saveCycle(c);
+      renderCycleCard();
+      renderSched();
+      return;
+    }
     if (form.matches('[data-addlist]')) {
       e.preventDefault();
       const listId = form.dataset.addlist;
@@ -595,6 +1056,7 @@
     renderBubble();
     renderPins();
     $('#schedBody').innerHTML = schedHTML();
+    renderTodo();
     $('#footLinks').innerHTML = D.links.map((l) =>
       '<a href="' + esc(l.href) + '" target="_blank" rel="noopener">' + esc(l.label) + ' ↗</a>'
     ).join('');

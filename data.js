@@ -58,6 +58,17 @@ window.OFFICE = {
     }
   ],
 
+  /* ── 생리·컨디션 기록 (기본값 — 브라우저에 저장된 기록이 있으면 그게 우선) ── */
+  cycle: {
+    periods: [
+      { id: 'cyc-seed-1', start: '2026-11-12', end: '2026-11-15' }
+    ],
+    cycleLength: 28,
+    manualCycle: false,
+    symptoms: {},
+    showInSchedule: true
+  },
+
   /* ── 4개 방 ── */
   rooms: [
     {
@@ -181,6 +192,15 @@ window.OFFICE = {
         '시동 앱 몸풀기·페이스요가도 바로 열 수 있어요.'
       ],
       parts: [
+        {
+          id: 'cycle',
+          icon: '🩸',
+          tone: 'pink',
+          title: '생리·컨디션 케어',
+          meta: ['주기 기록 · 배란·가임기', '오늘 증상 체크'],
+          desc: '시작일을 넣어두면 다음 예정일·배란일·가임기와 주기별 컨디션 분석이 바로 나와요.',
+          cycle: true
+        },
         {
           id: 'diet',
           icon: '🥗',

@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=20261130h">
+<link rel="stylesheet" href="styles.css?v=20261130i">
 </head>
 <body>
 <div class="wrap">
@@ -52,7 +52,9 @@
           </div>
           <div class="bubble" id="officeBubble"></div>
           <div class="map" id="map">
-            <img src="assets/gobongi-office-map.webp" alt="원목 책상에서 일하는 고봉이의 아이소메트릭 집무실" width="1000" height="1000" fetchpriority="high">
+            <img class="basemap" src="assets/gobongi-office-map.webp" alt="원목 책상에서 일하는 고봉이의 아이소메트릭 집무실" width="1000" height="1000" fetchpriority="high">
+            <span class="lid lid-l" aria-hidden="true"></span>
+            <span class="lid lid-r" aria-hidden="true"></span>
           </div>
         </section>
         <section class="hero">
@@ -75,6 +77,18 @@
           <div id="schedBody"></div>
         </section>
 
+        <section class="card todo" id="todoCard">
+          <div class="card-head">
+            <span class="icon tone-green">✅</span>
+            <div class="card-title">
+              <h3>투두리스트</h3>
+              <p>날짜 없이 가볍게 적어두는 할 일</p>
+            </div>
+            <span class="head-hint">체크 · 삭제</span>
+          </div>
+          <div id="todoBody"></div>
+        </section>
+
       </div>
     </section>
   </main>
@@ -84,7 +98,7 @@
     <p>적은 내용은 이 기기 브라우저에만 저장돼요.</p>
   </footer>
 </div>
-<script src="data.js?v=20261130h"></script>
-<script src="app.js?v=20261130h"></script>
+<script src="data.js?v=20261130i"></script>
+<script src="app.js?v=20261130i"></script>
 </body>
 </html>
