@@ -136,6 +136,58 @@
     );
   }
 
+  const FACE_SVG =
+    '<svg viewBox="0 0 40 40" width="26" height="26" aria-hidden="true">' +
+      '<path d="M9 12.5h16.2A5.3 5.3 0 0 1 30.5 17.8v10.4A5.3 5.3 0 0 1 25.2 33.5H14.3A5.3 5.3 0 0 1 9 28.2V12.5Z" fill="#F6C641"/>' +
+      '<circle cx="16.4" cy="21.6" r="2.1" fill="#20201C"/>' +
+      '<circle cx="23.2" cy="21.6" r="2.1" fill="#20201C"/>' +
+      '<path d="M16.8 26.6c1.1 1.2 2.6 1.8 4.1 1.8s3-.6 4.1-1.8" stroke="#20201C" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
+      '<circle cx="13.4" cy="24.3" r="1.5" fill="#F3A7A0" opacity=".75"/>' +
+      '<circle cx="26.2" cy="24.3" r="1.5" fill="#F3A7A0" opacity=".75"/>' +
+    '</svg>';
+
+  function faceHTML() { return '<span class="bface" aria-hidden="true">' + FACE_SVG + '</span>'; }
+
+  function todayName() {
+    return ['일', '월', '화', '수', '목', '금', '토'][new Date().getDay()];
+  }
+
+  /* 오피스 지도 위 — 남은 일정 중 가장 급한 1~2개 */
+  function bubbleHTML() {
+    const up = loadSchedule('schedule')
+      .filter((x) => !x.done && x.date)
+      .map((x) => ({ x: x, d: dayDiff(x.date) }))
+      .filter((o) => o.d !== null && o.d >= 0)
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 2);
+    if (!up.length) {
+      const left = loadSchedule('schedule').filter((x) => !x.done).length;
+      const msg = left ? '날짜 없는 일정만 남았어요. 날짜를 붙여두면 여기서 바로 알려드릴게요.' : '오늘 챙길 일정은 다 끝났어요.';
+      return faceHTML() + '<div class="btext"><p class="bline bmain">' + esc(msg) + '</p></div>';
+    }
+    const lines = up.map((o, i) =>
+      '<p class="bline' + (i === 0 ? ' bmain' : '') + '">' +
+        '<em class="btag tone-' + esc(o.x.tone || 'red') + '">' + esc(ddLabel(o.x.date)) + '</em>' +
+        '<span>' + esc(o.x.short || o.x.text) + '</span>' +
+      '</p>'
+    ).join('');
+    return faceHTML() + '<div class="btext">' + lines + '</div>';
+  }
+
+  function renderBubble() {
+    const b = $('#officeBubble');
+    if (b) b.innerHTML = bubbleHTML();
+  }
+
+  /* 방마다 — 그 방의 지금 상태 한두 줄 */
+  function roomBubbleHTML(room) {
+    const lines = (room.bubble || []).map((t) => String(t).replace(/\{\{day\}\}/g, todayName()));
+    if (!lines.length) return '';
+    return faceHTML() + '<div class="btext">' + lines.map((t, i) =>
+      '<p class="bline' + (i === 0 ? ' bmain' : '') + '">' + esc(t) + '</p>'
+    ).join('') + '</div>';
+  }
+
   function schedRow(it, kind) {
     const storeKey = kind === 'routine' ? 'routine' : 'schedule';
     const d = dayDiff(it.date);
@@ -189,6 +241,7 @@
   function renderSched() {
     const hero = $('.hero');
     if (hero) hero.innerHTML = heroHTML();
+    renderBubble();
     const host = $('#schedBody');
     if (host) host.innerHTML = schedHTML();
   }
@@ -278,6 +331,7 @@
 
   function roomHTML(room) {
     return (
+      '<div class="bubble roombubble" data-bubble="' + room.id + '">' + roomBubbleHTML(room) + '</div>' +
       '<div class="roomhead">' +
         '<span class="ricon tone-' + room.tone + '">' + room.emoji + '</span>' +
         '<div class="rtext"><h2>' + esc(room.name) + '</h2><p>' + esc(room.sub) + '</p></div>' +
@@ -516,6 +570,7 @@
     renderTabs();
     roomsHost();
     $('.hero').innerHTML = heroHTML();
+    renderBubble();
     $('#schedBody').innerHTML = schedHTML();
     $('#footLinks').innerHTML = D.links.map((l) =>
       '<a href="' + esc(l.href) + '" target="_blank" rel="noopener">' + esc(l.label) + ' ↗</a>'

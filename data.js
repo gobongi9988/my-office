@@ -66,6 +66,10 @@ window.OFFICE = {
       name: '공부',
       sub: 'IP · 영어 · 중국어',
       tone: 'blue',
+      bubble: [
+        'IP 수첩 44주제·234장까지 쌓였어요.',
+        '영어·중국어 표현도 여기 같이 모아둘게요.'
+      ],
       parts: [
         {
           id: 'ipnote',
@@ -119,6 +123,10 @@ window.OFFICE = {
       name: 'SNS',
       sub: '블로그 · 쇼츠',
       tone: 'purple',
+      bubble: [
+        '쇼츠 2편 오피스텔 썰 대본 완료 — 다음은 녹음·편집이에요.',
+        '블로그는 상태 칩 눌러서 바로 옮기면 돼요.'
+      ],
       parts: [
         {
           id: 'blog',
@@ -165,6 +173,10 @@ window.OFFICE = {
       name: '건강·미용',
       sub: '식단 · 몸풀기 · 관리',
       tone: 'green',
+      bubble: [
+        '오늘 {{day}}요일 식단 확인!',
+        '시동 앱 몸풀기·페이스요가도 바로 열 수 있어요.'
+      ],
       parts: [
         {
           id: 'diet',
@@ -219,6 +231,10 @@ window.OFFICE = {
       name: '신앙·마인드',
       sub: '감사 · 기도 · 독서',
       tone: 'amber',
+      bubble: [
+        '관심도서 21권 모아뒀어요.',
+        '오늘의 감사·기도 메모도 편하게 적어두세요.'
+      ],
       parts: [
         {
           id: 'prayer',

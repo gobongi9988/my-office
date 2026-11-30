@@ -326,6 +326,55 @@ body {
 .empty { padding: 16px; font-size: 13px; color: #A79E8C; border-top: 1px solid var(--line-soft); }
 .empty.big { text-align: center; line-height: 1.6; padding: 28px 20px; border: none; }
 
+/* ── 한줄평 말풍선 ── */
+.bubble {
+  position: relative;
+  display: flex; align-items: flex-start; gap: 10px;
+  margin: 0 16px 14px;
+  padding: 11px 14px 11px 11px;
+  background: linear-gradient(160deg, #FFFEF8 0%, #FFF5DA 100%);
+  border: 1px solid #F1E1B6;
+  border-radius: 16px;
+  box-shadow: 0 12px 24px -24px rgba(120, 90, 20, .95);
+}
+.bubble::after {
+  content: "";
+  position: absolute; left: 26px; bottom: -6px;
+  width: 11px; height: 11px;
+  background: #FFF7E1;
+  border-right: 1px solid #F1E1B6;
+  border-bottom: 1px solid #F1E1B6;
+  transform: rotate(45deg);
+}
+.bface {
+  flex: none; width: 30px; height: 30px;
+  display: grid; place-items: center;
+  background: #fff; border: 1px solid #F1E4C4; border-radius: 10px;
+}
+.btext { min-width: 0; padding-top: 2px; }
+.bline {
+  margin: 0;
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 7px;
+  font-size: 12.8px; line-height: 1.45; color: #5A5240; letter-spacing: -0.01em;
+}
+.bline + .bline { margin-top: 3px; }
+.bline.bmain { color: #2F2A20; font-weight: 750; }
+.btag {
+  flex: none; font-style: normal;
+  font-size: 10.5px; font-weight: 800; letter-spacing: .02em;
+  padding: 2px 7px; border-radius: 999px;
+  background: #fff; border: 1px solid #F0E4C6; color: #9A7A22;
+}
+.btag.tone-red { color: #B5443A; border-color: #F1D4CE; }
+.btag.tone-amber { color: #A5771B; border-color: #F1E1C0; }
+.btag.tone-green { color: #2A8459; border-color: #D3E9DE; }
+.btag.tone-blue { color: #3D6CBF; border-color: #D7E2F6; }
+.btag.tone-purple { color: #5B49AE; border-color: #E1DAF5; }
+.btag.tone-pink { color: #B05175; border-color: #F1D7E1; }
+
+.roombubble { margin: 16px 2px 0; }
+.roombubble .bface { background: #FFFDF5; }
+
 /* ── 지도 ── */
 .maphead { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 16px 10px; }
 .maphead .eyebrow { color: #A89771; }
@@ -456,6 +505,8 @@ table.diet tbody tr:last-child th, table.diet tbody tr:last-child td { border-bo
   .tiles { grid-template-columns: repeat(4, 1fr); gap: 10px; }
   .tile { padding: 13px 14px; }
   .map { margin: 0 18px 18px; max-width: 640px; margin-left: auto; margin-right: auto; }
+  .mapcard .bubble { max-width: 604px; margin-left: auto; margin-right: auto; }
+  .roombubble { margin-top: 20px; }
   .card-head, .part-head { padding-left: 20px; padding-right: 20px; }
   .desc, .linkrow, .chips.small, .booklist { padding-left: 20px; padding-right: 20px; }
   .tablewrap { padding-left: 20px; padding-right: 20px; }
@@ -472,6 +523,7 @@ table.diet tbody tr:last-child th, table.diet tbody tr:last-child td { border-bo
     align-items: start;
   }
   main .tab.is-on:not(#tab-office) .roomhead,
+  main .tab.is-on:not(#tab-office) .roombubble,
   main .tab.is-on:not(#tab-office) .roomfoot { grid-column: 1 / -1; }
   main .tab.is-on:not(#tab-office) .card { margin-top: 0; }
   main .tab.is-on:not(#tab-office) .card.part.wide { grid-column: 1 / -1; }
