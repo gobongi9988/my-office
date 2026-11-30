@@ -424,7 +424,7 @@ window.OFFICE = {
           tone: 'amber',
           title: '장보기 · 냉장고 메모',
           meta: ['사야 할 재료', '체크 · 삭제'],
-          desc: '짠 식단에 필요한 재료를 생각날 때 적어두세요.',
+          desc: '일주일 식단에 필요한 재료를 생각날 때 적어두세요.',
           list: {
             id: 'cook-grocery',
             placeholder: '살 재료 (예: 두부 1모)',
