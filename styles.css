@@ -160,7 +160,7 @@ body {
   padding: 0 2px;
   font-weight: 800;
 }
-.hero-sub { margin: 10px 0 0; font-size: 13px; color: #7C7462; letter-spacing: -0.01em; }
+.hero-sub { margin: 10px 0 0; font-size: 13px; color: #7C7462; letter-spacing: -0.01em; word-break: keep-all; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
 .chip {
@@ -195,7 +195,7 @@ body {
 .tile:hover { box-shadow: 0 10px 22px -18px rgba(90, 70, 20, .7); }
 .tile:active { transform: scale(.985); }
 .ticon { width: 30px; height: 30px; flex: none; border-radius: 10px; display: grid; place-items: center; font-size: 15px; }
-.tname { flex: 1; font-size: 13.5px; font-weight: 700; letter-spacing: -0.02em; }
+.tname { flex: 1; font-size: 13.5px; font-weight: 700; letter-spacing: -0.02em; word-break: keep-all; }
 .tnum { font-size: 13px; font-weight: 800; color: #6E6858; }
 
 .tone-blue.ticon, .icon.tone-blue, .ricon.tone-blue { background: #E9F0FE; }
