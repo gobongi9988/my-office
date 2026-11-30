@@ -839,7 +839,7 @@ body { min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom
   text-align: left;
   white-space: normal;
   cursor: pointer;
-  transform: rotate(-1.8deg);
+  transform: rotate(0deg);
   transition: transform .14s ease, box-shadow .16s ease;
 }
 @supports (container-type: inline-size) {
@@ -869,8 +869,8 @@ body { min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom
 .bml.is-all { color: #857E70; }
 .bml.is-none::before, .bml.is-all::before { content: ""; }
 .bmmore { font-size: .82em; font-weight: 800; line-height: 1.25; color: #A2906A; }
-.bmemo:hover { transform: rotate(-1.2deg) translateY(-1px); box-shadow: 0 14px 20px -12px rgba(86, 62, 18, .85), 0 2px 5px -2px rgba(86, 62, 18, .45), 0 1px 0 rgba(255, 255, 255, .95) inset; }
-.bmemo:active { transform: rotate(-1.8deg) scale(.985); }
+.bmemo:hover { transform: translateY(-1px); box-shadow: 0 14px 20px -12px rgba(86, 62, 18, .85), 0 2px 5px -2px rgba(86, 62, 18, .45), 0 1px 0 rgba(255, 255, 255, .95) inset; }
+.bmemo:active { transform: scale(.985); }
 .bmemo:focus-visible { outline: 2px solid #C9A24E; outline-offset: 2px; }
 
 /* 4칸 요약 */
