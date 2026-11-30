@@ -312,14 +312,44 @@
     }).join('') + todoPinHTML();
   }
 
-  /* 지도 왼쪽 아래 — 이번 달 투두 미니 핀 */
-  function todoPinHTML() {
+  /* 지도 왼쪽 아래 — 이번 달 TO-DO 메모지 (할 일 내역 그대로, 고정) */
+  function todoPinContent() {
     const m = Number(todoMonth.split('-')[1]);
+    const items = loadTodo(todoMonth);
+    const open = items.filter((it) => !it.done);
+    let body;
+    if (!items.length) {
+      body = '<span class="ptline is-none">아직 비어 있어요</span>';
+    } else if (!open.length) {
+      body = '<span class="ptline is-all">모두 완료!</span>';
+    } else {
+      body = open.slice(0, 3).map((it) =>
+        '<span class="ptline">' + esc(it.text) + '</span>'
+      ).join('') + (open.length > 3 ? '<span class="ptmore">+ ' + (open.length - 3) + '건 더</span>' : '');
+    }
+    const label = 'TO-DO · ' + m + '월 — ' + (items.length ? '미완료 ' + open.length + '건' + (open.length > 3 ? ' 중 3건 표시' : '') : '아직 비어 있어요') + ' · TO-DO LIST로 이동';
+    return {
+      m: m,
+      html: '<span class="phead"><span class="pdot" aria-hidden="true"></span><span class="pname">TO-DO · ' + m + '월</span></span>' +
+        '<span class="ptext">' + body + '</span>',
+      label: label
+    };
+  }
+  function todoPinHTML() {
+    const c = todoPinContent();
     return (
-      '<button type="button" class="pin pin-todo" style="--x:14%;--y:91%;--fdur:3.9s;--fdel:-2.6s" data-goto="office" data-part="todoCard" aria-label="' + m + '월 투두리스트로 이동">' +
-        '<span class="phead"><span class="pemoji" aria-hidden="true">✅</span><span class="pname">' + m + '월 투두</span></span>' +
+      '<button type="button" class="pin pin-todo" style="--x:3.2%;--y:93%" data-goto="office" data-part="todoCard" aria-label="' + esc(c.label) + '">' +
+        c.html +
       '</button>'
     );
+  }
+  /* 투두가 바뀔 때마다 지도 메모지도 그 자리에서 다시 그린다 */
+  function renderTodoPin() {
+    const btn = $('.pin-todo');
+    if (!btn) return;
+    const c = todoPinContent();
+    btn.setAttribute('aria-label', c.label);
+    btn.innerHTML = c.html;
   }
 
   function renderPins() {
@@ -390,8 +420,7 @@
   function renderTodo() {
     const host = $('#todoBody');
     if (host) host.innerHTML = todoHTML();
-    const pin = $('.pin-todo .pname');
-    if (pin) pin.textContent = Number(todoMonth.split('-')[1]) + '월 투두';
+    renderTodoPin();
   }
 
   /* ── 생리·컨디션 케어 ── */
@@ -789,6 +818,7 @@
       const txt = row && row.querySelector('.row-text');
       if (txt) txt.classList.toggle('done');
       if (row) row.classList.toggle('is-done');
+      renderTodoPin();
       return;
     }
 
@@ -797,6 +827,7 @@
       saveTodo(todoMonth, loadTodo(todoMonth).filter((it) => it.id !== tdel.dataset.tododel));
       const host = tdel.closest('.list');
       if (host) host.innerHTML = todoRows(todoMonth);
+      renderTodoPin();
       return;
     }
 
@@ -932,6 +963,7 @@
       input.value = '';
       const host = form.parentElement.querySelector('.list');
       if (host) host.innerHTML = todoRows(todoMonth);
+      renderTodoPin();
       input.focus();
       return;
     }
