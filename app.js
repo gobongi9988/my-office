@@ -269,7 +269,7 @@
     const evs = loadSchedule('schedule').filter((x) => !x.done && x.date);
     const today = evs.filter((x) => dayDiff(x.date) <= 0).length;
     const up = evs.filter((x) => dayDiff(x.date) >= 0).length;
-    const todo = loadTodo(monthKeyOf(new Date())).filter((t) => !t.done).length;
+    const todo = loadTodo(todoMonth).filter((t) => !t.done).length;
     const cs = cycleState();
     const cycle = (cs && cs.nextStart) ? ddayText(cs.nextStart) : '기록 전';
     return { today: today, up: up, todo: todo, cycle: cycle };
@@ -324,9 +324,42 @@
     }).join('') + goalCardHTML();
   }
 
+  /* 히어로 배너 왼쪽 아래 — 이번 달 TO-DO 고정 메모지 */
+  function homeMemoContent() {
+    const m = Number(todoMonth.split('-')[1]);
+    const items = loadTodo(todoMonth);
+    const open = items.filter((it) => !it.done);
+    let body;
+    if (!items.length) {
+      body = '<span class="bml is-none">비어 있음</span>';
+    } else if (!open.length) {
+      body = '<span class="bml is-all">모두 완료!</span>';
+    } else {
+      const shown = open.length > 3 ? open.slice(0, 2) : open.slice(0, 3);
+      body = shown.map((it) => '<span class="bml">' + esc(it.text) + '</span>').join('') +
+        (open.length > shown.length ? '<span class="bmmore">+ ' + (open.length - shown.length) + '건 더</span>' : '');
+    }
+    const label = m + '월 TO-DO 메모 — ' +
+      (items.length ? (open.length ? '미완료 ' + open.length + '건' : '모두 완료') : '비어 있음') +
+      ' · TO-DO 목록으로 이동';
+    return {
+      html: '<span class="bmhead"><span class="bmdot" aria-hidden="true"></span><span class="bmk">' + m + '월 TO-DO</span></span>' +
+        '<span class="bmbody">' + body + '</span>',
+      label: label
+    };
+  }
+  function renderHomeMemo() {
+    const btn = $('#heroMemo');
+    if (!btn) return;
+    const c = homeMemoContent();
+    btn.innerHTML = c.html;
+    btn.setAttribute('aria-label', c.label);
+  }
+
   function renderHome() {
     const hb = $('#heroBubble');
     if (hb) hb.innerHTML = heroBubbleHTML();
+    renderHomeMemo();
     const st = $('#strip');
     if (st) st.innerHTML = stripHTML();
     const rg = $('#roomGrid');
