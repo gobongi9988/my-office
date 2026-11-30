@@ -28,14 +28,6 @@ window.OFFICE = {
       tone: 'purple'
     },
     {
-      id: 'sch-parenting',
-      text: '보건복지부 긍정양육 이벤트 발표',
-      short: '긍정양육 발표',
-      date: '2026-12-03',
-      when: '12월 3일(목)',
-      tone: 'green'
-    },
-    {
       id: 'sch-wealth',
       text: '《한국에서 부자 되는 가장 빠른 길》 반납',
       short: '부자 되는 길 반납',

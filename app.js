@@ -137,6 +137,7 @@
   }
 
   function schedRow(it, kind) {
+    const storeKey = kind === 'routine' ? 'routine' : 'schedule';
     const d = dayDiff(it.date);
     const badge = kind === 'routine'
       ? '<span class="badge tone-blue">' + esc(it.when || '매번') + '</span>'
@@ -144,15 +145,15 @@
     const meta = kind === 'routine'
       ? (it.note ? '<div class="row-meta">' + esc(it.note) + '</div>' : '')
       : '<div class="row-meta">' + esc(it.when || niceDate(it.date)) + '</div>';
-    const note = (kind === 'event' && it.note) ? '<div class="row-note">' + esc(it.note) + '</div>' : '';
+    const note = (kind !== 'routine' && it.note) ? '<div class="row-note">' + esc(it.note) + '</div>' : '';
     return (
       '<div class="row' + (it.done ? ' is-done' : '') + '">' +
-        '<button type="button" class="ck' + (it.done ? ' on' : '') + '" data-ck data-key="' + kind + '" data-id="' + esc(it.id) + '" aria-pressed="' + (!!it.done) + '" aria-label="완료 표시">' + checkSVG() + '</button>' +
+        '<button type="button" class="ck' + (it.done ? ' on' : '') + '" data-ck data-key="' + storeKey + '" data-id="' + esc(it.id) + '" aria-pressed="' + (!!it.done) + '" aria-label="완료 표시">' + checkSVG() + '</button>' +
         '<div class="grow">' +
           '<div class="row-top"><span class="row-title">' + esc(it.text) + '</span>' + badge + '</div>' +
           meta + note +
         '</div>' +
-        '<button type="button" class="del" data-del data-key="' + kind + '" data-id="' + esc(it.id) + '" aria-label="삭제">✕</button>' +
+        '<button type="button" class="del" data-del data-key="' + storeKey + '" data-id="' + esc(it.id) + '" aria-label="삭제">✕</button>' +
       '</div>'
     );
   }
@@ -168,7 +169,7 @@
     return (
       '<div class="group">' +
         '<div class="group-head"><span>다가오는 일정</span><span class="gnum">' + evs.length + '</span></div>' +
-        (evs.length ? evs.map((it) => schedRow(it, 'event')).join('') : '<div class="empty">아직 적어둔 일정이 없어요.</div>') +
+        (evs.length ? evs.map((it) => schedRow(it, 'schedule')).join('') : '<div class="empty">아직 적어둔 일정이 없어요.</div>') +
       '</div>' +
       '<div class="group">' +
         '<div class="group-head"><span>반복 루틴</span><span class="gnum">' + rts.length + '</span></div>' +
@@ -183,6 +184,13 @@
         '</div>' +
       '</form>'
     );
+  }
+
+  function renderSched() {
+    const hero = $('.hero');
+    if (hero) hero.innerHTML = heroHTML();
+    const host = $('#schedBody');
+    if (host) host.innerHTML = schedHTML();
   }
 
   /* ── 방 ── */
@@ -373,8 +381,7 @@
       const kind = key; // 'schedule' | 'routine'
       const items = loadSchedule(kind).map((it) => it.id === id ? Object.assign({}, it, { done: !it.done }) : it);
       write(kind, items);
-      const host = $('#schedBody');
-      if (host) host.innerHTML = schedHTML();
+      renderSched();
       return;
     }
 
@@ -393,8 +400,7 @@
         if (host) host.innerHTML = statusRows(STATUS[sid]);
       } else {
         write(key, loadSchedule(key).filter((it) => it.id !== id));
-        const host = $('#schedBody');
-        if (host) host.innerHTML = schedHTML();
+        renderSched();
       }
       return;
     }
@@ -461,8 +467,7 @@
       }
       write(kind, arr);
       input.value = '';
-      const host = $('#schedBody');
-      if (host) host.innerHTML = schedHTML();
+      renderSched();
       return;
     }
   });
@@ -484,8 +489,28 @@
     }
   });
 
+  /* ── 1회성 데이터 정리 ── */
+  const MIG_KEY = 'mig.20261130c';
+  function migrate() {
+    let done = null;
+    try { done = localStorage.getItem(NS + MIG_KEY); } catch (e) { done = null; }
+    if (done) return;
+    let raw = null;
+    try { raw = localStorage.getItem(NS + 'schedule'); } catch (e) { raw = null; }
+    if (raw) {
+      let items = null;
+      try { items = JSON.parse(raw); } catch (e) { items = null; }
+      if (Array.isArray(items)) {
+        const kept = items.filter((it) => !(it && (it.id === 'sch-parenting' || String(it.text || '').indexOf('긍정양육') !== -1)));
+        if (kept.length !== items.length) write('schedule', kept);
+      }
+    }
+    write(MIG_KEY, true);
+  }
+
   /* ── 시작 ── */
   function init() {
+    migrate();
     const d = new Date();
     $('#snap').textContent = 'SNAPSHOT · ' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
     renderTabs();
