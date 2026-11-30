@@ -24,9 +24,13 @@
 
   const LISTS = {};   // 목록 정의
   const STATUS = {};  // 상태 목록 정의
+  const RECIPES = {}; // 레시피 목록 정의
+  const MEALS = {};   // 일주일 식단 정의
   D.rooms.forEach((room) => room.parts.forEach((part) => {
     if (part.list) LISTS[part.list.id] = part.list;
     if (part.statusList) STATUS[part.statusList.id] = part.statusList;
+    if (part.recipes) RECIPES[part.recipes.id] = part.recipes;
+    if (part.meal) MEALS[part.meal.id] = part.meal;
   }));
 
   function loadList(id) {
@@ -48,6 +52,59 @@
     return items;
   }
   function saveStatus(id, items) { write('status.' + id, items); }
+
+  /* ── 내 레시피 ── */
+  function loadRecipes(id) {
+    const def = RECIPES[id];
+    let items = read('recipe.' + id, null);
+    if (!items) {
+      items = (def.seed || []).map((it) => ({ id: uid(), title: it.title || '', url: it.url || '', note: it.note || '', done: !!it.done }));
+      write('recipe.' + id, items);
+    }
+    return items;
+  }
+  function saveRecipes(id, items) { write('recipe.' + id, items); }
+
+  /* ── 일주일 식단 ── */
+  const MEAL_DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+  function shuffle(a) {
+    const r = a.slice();
+    for (let i = r.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = r[i]; r[i] = r[j]; r[j] = t;
+    }
+    return r;
+  }
+  function mealStyle(def, id) { return def.styles.filter((s) => s.id === id)[0] || def.styles[0]; }
+  function buildMealPlan(def, styleId) {
+    const st = mealStyle(def, styleId);
+    const b = shuffle(st.breakfast || []);
+    const d = shuffle(st.dinner || []);
+    const plan = {};
+    MEAL_DAYS.forEach((day, i) => {
+      plan[day] = { b: b.length ? b[i % b.length] : '', d: d.length ? d[i % d.length] : '' };
+    });
+    return plan;
+  }
+  function loadMeal(id) {
+    const def = MEALS[id];
+    let saved = null;
+    try {
+      const raw = localStorage.getItem(NS + 'meal.' + id);
+      saved = raw ? JSON.parse(raw) : null;
+    } catch (e) { saved = null; }
+    const st = Object.assign({ style: def.styles[0].id, plan: null, edit: false }, (saved && typeof saved === 'object' && !Array.isArray(saved)) ? saved : {});
+    if (!def.styles.some((s) => s.id === st.style)) st.style = def.styles[0].id;
+    if (!st.plan || typeof st.plan !== 'object' || Array.isArray(st.plan)) st.plan = buildMealPlan(def, st.style);
+    MEAL_DAYS.forEach((d) => {
+      const p = st.plan[d];
+      if (!p || typeof p !== 'object') st.plan[d] = { b: '', d: '' };
+      else st.plan[d] = { b: String(p.b || ''), d: String(p.d || '') };
+    });
+    st.edit = !!st.edit;
+    return st;
+  }
+  function saveMeal(id, st) { try { localStorage.setItem(NS + 'meal.' + id, JSON.stringify(st)); } catch (e) {} }
 
   function loadSchedule(which) {
     const key = which === 'routine' ? 'routine' : 'schedule';
@@ -195,19 +252,6 @@
     });
   }
 
-  /* ── 탭 ── */
-  const TABS = [{ id: 'office', emoji: '▦', name: '오피스' }].concat(
-    D.rooms.map((r) => ({ id: r.id, emoji: r.emoji, name: r.name }))
-  );
-
-  function renderTabs() {
-    $('#tabs').innerHTML = TABS.map((t, i) =>
-      '<button type="button" class="tabbtn' + (i === 0 ? ' is-on' : '') + '" data-goto="' + t.id + '">' +
-        '<span class="temoji" aria-hidden="true">' + t.emoji + '</span>' + esc(t.name) +
-      '</button>'
-    ).join('');
-  }
-
   function roomsHost() {
     D.rooms.forEach((room) => {
       if ($('#tab-' + room.id)) return;
@@ -220,31 +264,135 @@
     });
   }
 
-  /* ── 오피스 ── */
-  function heroHTML() {
-    const evs = loadSchedule('schedule').filter((x) => !x.done)
-      .map((x) => ({ x: x, d: dayDiff(x.date) }))
-      .filter((o) => o.d !== null && o.d >= 0)
-      .sort((a, b) => a.d - b.d)
-      .slice(0, 3);
-    const chips = evs.map((o) =>
-      '<span class="chip"><i class="dot tone-' + (o.x.tone || 'red') + '"></i>' +
-      esc(ddLabel(o.x.date)) + ' ' + esc(o.x.short || o.x.text) + '</span>'
+  /* ── 홈 대시보드 ── */
+  function homeStats() {
+    const evs = loadSchedule('schedule').filter((x) => !x.done && x.date);
+    const today = evs.filter((x) => dayDiff(x.date) <= 0).length;
+    const up = evs.filter((x) => dayDiff(x.date) >= 0).length;
+    const todo = loadTodo(monthKeyOf(new Date())).filter((t) => !t.done).length;
+    const cs = cycleState();
+    const cycle = (cs && cs.nextStart) ? ddayText(cs.nextStart) : '기록 전';
+    return { today: today, up: up, todo: todo, cycle: cycle };
+  }
+
+  const CARD_INFO = {
+    study: { badge: '234장', lines: ['IP 수첩 · 영어 · 중국어', '월·수·금 08:30 모닝 패키지'] },
+    sns: { badge: '2편', lines: ['블로그 · 유튜브 쇼츠', '쇼츠 2편 대본 완료'] },
+    health: { badge: '', lines: ['생리 케어 · 식단 · 시동 앱', '오늘 {{day}}요일 식단'] },
+    faith: { badge: '21권', lines: ['감사·기도 · 관심도서 21권', '요즘은 철학·에세이'] },
+    cook: { badge: '딸깍', lines: ['딸깍 레시피 · 일주일 식단', '오늘 저녁 메뉴 고민 끝'] }
+  };
+
+  function heroBubbleHTML() {
+    const s = homeStats();
+    return '<span class="hwho"><span class="hava" aria-hidden="true">' + FACE_SVG + '</span>고봉이</span>' +
+      '<p>오늘 일정 <b class="hl-green">' + s.today + '건</b>, TO-DO <b class="hl-orange">' + s.todo + '건</b> 남았어요!</p>';
+  }
+
+  function stripHTML() {
+    const s = homeStats();
+    const items = [
+      { n: D.rooms.length, l: '개 방', cls: 't-green' },
+      { n: s.up + '건', l: '남은 일정', cls: 't-blue' },
+      { n: s.todo + '건', l: 'TO-DO', cls: 't-orange' },
+      { n: s.cycle, l: '생리 예정', cls: 't-pink' }
+    ];
+    return items.map((i) =>
+      '<div class="sitem"><b class="' + i.cls + '">' + esc(String(i.n)) + '</b><span>' + esc(i.l) + '</span></div>'
     ).join('');
-    const tiles = D.rooms.map((r) =>
-      '<button type="button" class="tile tone-' + r.tone + '" data-goto="' + r.id + '">' +
-        '<span class="ticon">' + r.emoji + '</span>' +
-        '<span class="tname">' + esc(r.name) + '</span>' +
-        '<span class="tnum">' + r.parts.length + '</span>' +
-      '</button>'
-    ).join('');
+  }
+
+  function roomCardsHTML() {
+    const s = homeStats();
+    return D.rooms.map((r) => {
+      const info = CARD_INFO[r.id] || { badge: '', lines: [r.sub] };
+      const badge = r.id === 'health' ? s.cycle : info.badge;
+      const lines = info.lines.map((t, i) =>
+        '<span class="rline' + (i ? ' dim' : '') + '">' + esc(String(t).replace(/\{\{day\}\}/g, todayName())) + '</span>'
+      ).join('');
+      return (
+        '<button type="button" class="rcard tone-' + r.tone + '" data-goto="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 방 상세 보기">' +
+          '<span class="rhead">' +
+            '<span class="rchip" aria-hidden="true">' + r.emoji + '</span>' +
+            '<span class="rname">' + esc(r.name) + '</span>' +
+            (badge ? '<span class="rbadge">' + esc(badge) + '</span>' : '') +
+          '</span>' +
+          '<span class="rlines">' + lines + '</span>' +
+          '<span class="rbtn">상세 보기 <i aria-hidden="true">→</i></span>' +
+        '</button>'
+      );
+    }).join('') + goalCardHTML();
+  }
+
+  function renderHome() {
+    const hb = $('#heroBubble');
+    if (hb) hb.innerHTML = heroBubbleHTML();
+    const st = $('#strip');
+    if (st) st.innerHTML = stripHTML();
+    const rg = $('#roomGrid');
+    if (rg) rg.innerHTML = roomCardsHTML();
+  }
+
+  /* ── 목표 (연간 · 월간 · 주간) ── */
+  const GOAL_PERIODS = [
+    { id: 'year', label: '연간' },
+    { id: 'month', label: '월간' },
+    { id: 'week', label: '주간' }
+  ];
+  function loadGoals() {
+    let items = read('goals', null);
+    if (!items) { items = []; write('goals', items); }
+    return items;
+  }
+  function saveGoals(items) { write('goals', items); }
+
+  function goalCardHTML() {
+    const lines = GOAL_PERIODS.map((p) => {
+      const list = loadGoals().filter((g) => g.period === p.id);
+      const g = list.filter((x) => !x.done)[0] || list[0] || null;
+      const cls = g ? (g.done ? ' is-done' : '') : ' none';
+      return '<span class="rline goal"><i class="gchip">' + p.label + '</i>' +
+        '<b class="gtext' + cls + '">' + esc(g ? g.text : '아직 비어 있어요') + '</b></span>';
+    }).join('');
     return (
-      '<p class="eyebrow">WORKSPACE</p>' +
-      '<h2>혜리 님, 오늘도<br><mark>제가 챙겨둘게요</mark></h2>' +
-      '<p class="hero-sub">일정과 루틴은 여기 모아두고, 방은 지도에서 눌러 열어요.</p>' +
-      (chips ? '<div class="chips">' + chips + '</div>' : '') +
-      '<div class="tiles">' + tiles + '</div>'
+      '<button type="button" class="rcard tone-goal" data-goto="goals" aria-label="목표 상세 보기">' +
+        '<span class="rhead">' +
+          '<span class="rchip" aria-hidden="true">🎯</span>' +
+          '<span class="rname">목표</span>' +
+        '</span>' +
+        '<span class="rlines goal-lines">' + lines + '</span>' +
+        '<span class="rbtn">상세 보기 <i aria-hidden="true">→</i></span>' +
+      '</button>'
     );
+  }
+
+  function goalRows(p) {
+    const items = loadGoals().filter((g) => g.period === p);
+    if (!items.length) return '<div class="empty">아직 적어둔 목표가 없어요.</div>';
+    return items.map((g) =>
+      '<div class="row' + (g.done ? ' is-done' : '') + '">' +
+        '<button type="button" class="ck' + (g.done ? ' on' : '') + '" data-ck data-key="goals" data-id="' + esc(g.id) + '" aria-pressed="' + (!!g.done) + '" aria-label="완료 표시">' + checkSVG() + '</button>' +
+        '<span class="row-text' + (g.done ? ' done' : '') + '">' + esc(g.text) + '</span>' +
+        '<button type="button" class="del" data-del data-key="goals" data-id="' + esc(g.id) + '" aria-label="삭제">✕</button>' +
+      '</div>'
+    ).join('');
+  }
+
+  function goalsHTML() {
+    return GOAL_PERIODS.map((p) =>
+      '<div class="group">' +
+        '<div class="group-head"><span>' + p.label + ' 목표</span></div>' +
+        goalRows(p.id) +
+        '<form class="add" data-addgoal="' + p.id + '">' +
+          '<input name="text" placeholder="' + p.label + ' 목표 한 줄" maxlength="90" autocomplete="off" aria-label="' + p.label + ' 목표">' +
+          '<button type="submit">추가</button>' +
+        '</form>' +
+      '</div>'
+    ).join('');
+  }
+  function renderGoals() {
+    const host = $('#goalsBody');
+    if (host) host.innerHTML = goalsHTML();
   }
 
   const FACE_SVG =
@@ -295,7 +443,8 @@
     { dur: '3.6s', del: '-0.3s' },
     { dur: '4.1s', del: '-1.4s' },
     { dur: '3.4s', del: '-2.1s' },
-    { dur: '4.4s', del: '-0.9s' }
+    { dur: '4.4s', del: '-0.9s' },
+    { dur: '3.9s', del: '-1.8s' }
   ];
   function pinsHTML() {
     return D.rooms.map((r, i) => {
@@ -421,6 +570,7 @@
     const host = $('#todoBody');
     if (host) host.innerHTML = todoHTML();
     renderTodoPin();
+    renderHome();
   }
 
   /* ── 생리·컨디션 케어 ── */
@@ -540,6 +690,7 @@
   function renderCycleCard() {
     const host = $('#cycleBody');
     if (host) host.innerHTML = cycleHTML();
+    renderHome();
   }
 
   /* 오피스 일정·루틴에 함께 보이는 생리·배란 예정 */
@@ -615,9 +766,7 @@
   }
 
   function renderSched() {
-    const hero = $('.hero');
-    if (hero) hero.innerHTML = heroHTML();
-    renderBubble();
+    renderHome();
     const host = $('#schedBody');
     if (host) host.innerHTML = schedHTML();
   }
@@ -654,6 +803,90 @@
     }).join('');
   }
 
+  /* ── 레시피 카드 ── */
+  function recipesHTML(part) {
+    const id = part.recipes.id;
+    const items = loadRecipes(id);
+    if (!items.length) return '<div class="list"><div class="empty">아직 저장한 레시피가 없어요. 아래에 링크와 함께 붙여두세요.</div></div>';
+    return '<div class="list">' + items.map((it) =>
+      '<div class="row' + (it.done ? ' is-done' : '') + '">' +
+        '<button type="button" class="ck' + (it.done ? ' on' : '') + '" data-ck data-key="recipe.' + id + '" data-id="' + esc(it.id) + '" aria-pressed="' + (!!it.done) + '" aria-label="해봤어요 표시">' + checkSVG() + '</button>' +
+        '<div class="grow">' +
+          '<div class="row-top">' +
+            (it.url
+              ? '<a class="row-title reclink" href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + ' ↗</a>'
+              : '<span class="row-title">' + esc(it.title) + '</span>') +
+            (it.done ? '<span class="badge tone-green">해봄</span>' : '') +
+          '</div>' +
+          (it.note ? '<div class="row-meta">' + esc(it.note) + '</div>' : '') +
+        '</div>' +
+        '<button type="button" class="del" data-del data-key="recipe.' + id + '" data-id="' + esc(it.id) + '" aria-label="삭제">✕</button>' +
+      '</div>'
+    ).join('') + '</div>';
+  }
+  function recipeFormHTML(part) {
+    const def = part.recipes;
+    return (
+      '<form class="add recadd" data-addrecipe="' + def.id + '">' +
+        '<input name="title" placeholder="' + esc(def.placeholder || '레시피 이름') + '" maxlength="90" autocomplete="off" aria-label="레시피 이름">' +
+        '<div class="srow">' +
+          '<input name="url" type="text" inputmode="url" placeholder="링크 붙여넣기 (선택)" maxlength="400" autocomplete="off" aria-label="레시피 링크">' +
+          '<input name="note" placeholder="메모 (선택)" maxlength="90" autocomplete="off" aria-label="레시피 메모">' +
+          '<button type="submit">저장</button>' +
+        '</div>' +
+      '</form>'
+    );
+  }
+  function shortcutsHTML(part) {
+    if (!(part.shortcuts || []).length) return '';
+    return '<div class="linkrow scrow">' + part.shortcuts.map((s) =>
+      '<a class="linkbtn' + (s.strong ? ' strong' : '') + '" href="' + esc(s.href) + '" target="_blank" rel="noopener">' + esc(s.label) + ' ↗</a>'
+    ).join('') + '</div>';
+  }
+
+  /* ── 일주일 식단 ── */
+  function mealHTML(part) {
+    const def = part.meal;
+    const id = def.id;
+    const st = loadMeal(id);
+    const chips = def.styles.map((s) =>
+      '<button type="button" class="mchip' + (s.id === st.style ? ' on' : '') + '" data-mealstyle="' + esc(s.id) + '" data-mealid="' + esc(id) + '" aria-pressed="' + (s.id === st.style) + '">' + esc(s.label) + '</button>'
+    ).join('');
+    const today = todayName();
+    const rows = MEAL_DAYS.map((day) => {
+      const p = st.plan[day];
+      const cell = (k) => {
+        const label = day + '요일 ' + (k === 'b' ? '아침' : '저녁');
+        if (st.edit) {
+          return '<td><input class="mcedit" data-mealtext data-mealid="' + esc(id) + '" data-meal="' + day + '|' + k + '" value="' + esc(p[k]) + '" maxlength="60" autocomplete="off" aria-label="' + esc(label) + ' 직접 쓰기"></td>';
+        }
+        return '<td><button type="button" class="mcell" data-meal="' + day + '|' + k + '" data-mealid="' + esc(id) + '" aria-label="' + esc(label) + ' 바꾸기" title="누르면 다른 메뉴로 바뀌어요">' + esc(p[k]) + '</button></td>';
+      };
+      return '<tr' + (day === today ? ' class="is-today"' : '') + '><th scope="row">' + day + (day === today ? '<i>오늘</i>' : '') + '</th>' + cell('b') + cell('d') + '</tr>';
+    }).join('');
+    return (
+      '<div class="mealchips">' + chips + '</div>' +
+      '<div class="mealbar">' +
+        '<button type="button" class="mealgen" data-mealgen="' + esc(id) + '">일주일 식단 새로 짜기</button>' +
+        '<button type="button" class="mealedit' + (st.edit ? ' on' : '') + '" data-mealedit="' + esc(id) + '" aria-pressed="' + st.edit + '">' + (st.edit ? '수정 끝내기' : '직접 수정') + '</button>' +
+      '</div>' +
+      '<div class="tablewrap"><table class="diet mealtable">' +
+        '<thead><tr><th>요일</th><th>아침</th><th>저녁</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody>' +
+      '</table></div>' +
+      '<p class="mealnote">칸을 누르면 같은 스타일의 다른 메뉴로 바뀌어요 · 건강·미용 방의 당뇨·고지혈증 식단과 같은 기준으로 짜드려요.</p>'
+    );
+  }
+  function renderMeal(id) {
+    const host = $('#mealBody-' + id);
+    const part = (function () {
+      let found = null;
+      D.rooms.forEach((r) => r.parts.forEach((p) => { if (p.meal && p.meal.id === id) found = p; }));
+      return found;
+    })();
+    if (host && part) host.innerHTML = mealHTML(part);
+  }
+
   function partHTML(room, part) {
     const key = room.id + '-' + part.id;
     const meta = (part.meta || []).length
@@ -661,6 +894,9 @@
       : '';
     const link = part.link
       ? '<a class="linkbtn" href="' + esc(part.link.href) + '" target="_blank" rel="noopener">' + esc(part.link.label) + ' ↗</a>'
+      : '';
+    const goTo = part.goto
+      ? '<button type="button" class="linkbtn" data-goto="' + esc(part.goto.tab) + '" data-part="' + esc(part.goto.part) + '">' + esc(part.goto.label) + ' →</button>'
       : '';
     const chips = (part.chips || []).length
       ? '<div class="chips small">' + part.chips.map((c) => '<span class="chip plain">' + esc(c) + '</span>').join('') + '</div>'
@@ -680,28 +916,33 @@
     }
     const body = part.cycle
       ? '<div id="cycleBody">' + cycleHTML() + '</div>'
-      : (part.list
-        ? '<div class="list">' + listRows(part.list.id) + '</div>' +
-          '<form class="add" data-addlist="' + part.list.id + '">' +
-            '<input name="text" placeholder="' + esc(part.list.placeholder || '새 항목') + '" maxlength="140" autocomplete="off" aria-label="' + esc(part.title) + ' 항목 추가">' +
-            '<button type="submit">추가</button>' +
-          '</form>'
-        : (part.statusList
-          ? '<div class="list">' + statusRows(part.statusList) + '</div>' +
-            '<form class="add" data-addstatus="' + part.statusList.id + '">' +
-              '<input name="text" placeholder="' + esc(part.statusList.placeholder || '새 항목') + '" maxlength="140" autocomplete="off" aria-label="' + esc(part.title) + ' 추가">' +
-              '<button type="submit">추가</button>' +
-            '</form>'
-          : ''));
+      : (part.meal
+        ? '<div id="mealBody-' + esc(part.meal.id) + '">' + mealHTML(part) + '</div>'
+        : (part.recipes
+          ? recipesHTML(part) + recipeFormHTML(part)
+          : (part.list
+            ? '<div class="list">' + listRows(part.list.id) + '</div>' +
+              '<form class="add" data-addlist="' + part.list.id + '">' +
+                '<input name="text" placeholder="' + esc(part.list.placeholder || '새 항목') + '" maxlength="140" autocomplete="off" aria-label="' + esc(part.title) + ' 항목 추가">' +
+                '<button type="submit">추가</button>' +
+              '</form>'
+            : (part.statusList
+              ? '<div class="list">' + statusRows(part.statusList) + '</div>' +
+                '<form class="add" data-addstatus="' + part.statusList.id + '">' +
+                  '<input name="text" placeholder="' + esc(part.statusList.placeholder || '새 항목') + '" maxlength="140" autocomplete="off" aria-label="' + esc(part.title) + ' 추가">' +
+                  '<button type="submit">추가</button>' +
+                '</form>'
+              : ''))));
 
     return (
-      '<article class="card part' + ((part.table || part.cycle) ? ' wide' : '') + '" data-part-id="' + key + '" id="' + key + '">' +
+      '<article class="card part' + ((part.table || part.cycle || part.meal) ? ' wide' : '') + '" data-part-id="' + key + '" id="' + key + '">' +
         '<header class="part-head">' +
           '<span class="icon tone-' + (part.tone || room.tone) + '">' + (part.icon || room.emoji) + '</span>' +
           '<div class="part-title"><h3>' + esc(part.title) + '</h3>' + meta + '</div>' +
         '</header>' +
         (part.desc ? '<p class="desc">' + esc(part.desc) + '</p>' : '') +
-        (link ? '<div class="linkrow">' + link + '</div>' : '') +
+        (link || goTo ? '<div class="linkrow">' + link + goTo + '</div>' : '') +
+        shortcutsHTML(part) +
         chips + table + books + body +
       '</article>'
     );
@@ -709,6 +950,7 @@
 
   function roomHTML(room) {
     return (
+      '<div class="backrow"><button type="button" class="backbtn" data-goto="office">← 홈</button><span class="backtitle">' + esc(room.name) + '</span></div>' +
       '<div class="bubble roombubble" data-bubble="' + room.id + '">' + roomBubbleHTML(room) + '</div>' +
       '<div class="roomhead">' +
         '<span class="ricon tone-' + room.tone + '">' + room.emoji + '</span>' +
@@ -728,11 +970,19 @@
         if (part.list) loadList(part.list.id).forEach((it) => idx.push({ tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · ' + part.title, text: it.text, kind: '메모' }));
         if (part.statusList) loadStatus(part.statusList.id).forEach((it) => idx.push({ tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · ' + part.title, text: it.text, kind: '블로그' }));
         if (part.books) part.books.forEach((b) => idx.push({ tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · 관심도서', text: b, kind: '도서' }));
+        if (part.recipes) loadRecipes(part.recipes.id).forEach((it) => idx.push({ tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · ' + part.title, text: it.title + ' ' + (it.note || ''), kind: '레시피' }));
+        if (part.meal) {
+          const ms = loadMeal(part.meal.id);
+          idx.push({
+            tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · 일주일 식단',
+            text: MEAL_DAYS.map((d) => d + '요일 ' + ms.plan[d].b + ' ' + ms.plan[d].d).join(' '), kind: '식단'
+          });
+        }
         (part.meta || []).forEach((m) => idx.push({ tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · ' + part.title, text: m, kind: '정보' }));
       });
     });
-    loadSchedule('schedule').forEach((it) => idx.push({ tab: 'office', part: 'schedCard', where: '일정 · 루틴', text: it.text + ' ' + (it.note || '') + ' ' + (it.when || ''), kind: '일정' }));
-    loadSchedule('routine').forEach((it) => idx.push({ tab: 'office', part: 'schedCard', where: '일정 · 루틴', text: it.text + ' ' + (it.note || '') + ' ' + (it.when || ''), kind: '루틴' }));
+    loadSchedule('schedule').forEach((it) => idx.push({ tab: 'schedule', part: 'schedCard', where: '일정 · 루틴', text: it.text + ' ' + (it.note || '') + ' ' + (it.when || ''), kind: '일정' }));
+    loadSchedule('routine').forEach((it) => idx.push({ tab: 'schedule', part: 'schedCard', where: '일정 · 루틴', text: it.text + ' ' + (it.note || '') + ' ' + (it.when || ''), kind: '루틴' }));
 
     // 월별 투두
     try {
@@ -741,7 +991,7 @@
         if (!k || k.indexOf(NS + 'todo.') !== 0) continue;
         const mk = k.slice((NS + 'todo.').length);
         loadTodo(mk).forEach((it) => idx.push({
-          tab: 'office', part: 'todoCard',
+          tab: 'todo', part: 'todoCard',
           where: '[' + Number(mk.split('-')[1]) + '월 투두]',
           text: it.text, kind: '할 일'
         }));
@@ -760,12 +1010,12 @@
 
   function runSearch(q) {
     const panel = $('#searchPanel');
-    const body = $('#officeBody');
     const query = q.trim().toLowerCase();
-    $('#qclear').hidden = !query;
-    if (!query) { panel.hidden = true; body.hidden = false; panel.innerHTML = ''; return; }
+    const qclear = $('#qclear');
+    if (qclear) qclear.hidden = !query;
+    if (!panel) return;
+    if (!query) { panel.hidden = true; panel.innerHTML = ''; return; }
     const hits = buildIndex().filter((e) => (e.text || '').toLowerCase().indexOf(query) >= 0).slice(0, 24);
-    body.hidden = true;
     panel.hidden = false;
     panel.innerHTML = hits.length
       ? '<p class="res-head">' + hits.length + '건 찾았어요</p>' + hits.map((h) =>
@@ -779,11 +1029,19 @@
   }
 
   /* ── 이동 ── */
-  function go(tabId, partKey) {
+  function navigate(tabId, partKey) {
     roomsHost();
-    $$('.tabbtn').forEach((b) => b.classList.toggle('is-on', b.dataset.goto === tabId));
-    $$('.tab').forEach((s) => s.classList.toggle('is-on', s.id === 'tab-' + tabId));
-    if (tabId !== 'office') { $('#searchPanel').hidden = true; $('#officeBody').hidden = false; $('#q').value = ''; $('#qclear').hidden = true; }
+    $$('.tab').forEach((sec) => sec.classList.toggle('is-on', sec.id === 'tab-' + tabId));
+    $$('.bnav').forEach((b) => {
+      const on = b.dataset.goto === tabId || (b.dataset.goto === 'office' && (tabId === 'goals' || D.rooms.some((r) => r.id === tabId)));
+      b.classList.toggle('is-on', on);
+    });
+    const panel = $('#searchPanel');
+    if (panel && tabId !== 'schedule') { panel.hidden = true; panel.innerHTML = ''; }
+    const q = $('#q');
+    if (q && tabId !== 'schedule') q.value = '';
+    const qc = $('#qclear');
+    if (qc) qc.hidden = true;
     if (history.replaceState) history.replaceState(null, '', '#' + tabId);
     if (partKey) {
       const el = document.getElementById(partKey);
@@ -819,6 +1077,7 @@
       if (txt) txt.classList.toggle('done');
       if (row) row.classList.toggle('is-done');
       renderTodoPin();
+      renderHome();
       return;
     }
 
@@ -828,6 +1087,7 @@
       const host = tdel.closest('.list');
       if (host) host.innerHTML = todoRows(todoMonth);
       renderTodoPin();
+      renderHome();
       return;
     }
 
@@ -873,22 +1133,85 @@
       saveCycle(c);
       renderSched();
     }
+    if (e.target.matches('[data-mealtext]')) {
+      const id = e.target.dataset.mealid;
+      const cellKey = String(e.target.dataset.meal || '').split('|');
+      if (!id || !cellKey[0] || !cellKey[1]) return;
+      const st = loadMeal(id);
+      st.plan[cellKey[0]][cellKey[1]] = e.target.value.slice(0, 60);
+      saveMeal(id, st);
+      renderHome();
+    }
+  });
+
+  /* ── 요리 방: 식단 스타일 · 새로 짜기 · 칸 바꾸기 · 직접 수정 ── */
+  document.addEventListener('click', (e) => {
+    const style = e.target.closest('[data-mealstyle]');
+    if (style) {
+      const id = style.dataset.mealid;
+      const st = loadMeal(id);
+      st.style = style.dataset.mealstyle;
+      saveMeal(id, st);
+      renderMeal(id);
+      renderHome();
+      return;
+    }
+    const gen = e.target.closest('[data-mealgen]');
+    if (gen) {
+      const id = gen.dataset.mealgen;
+      const st = loadMeal(id);
+      st.plan = buildMealPlan(MEALS[id], st.style);
+      saveMeal(id, st);
+      renderMeal(id);
+      renderHome();
+      const host = $('#mealBody-' + id);
+      const table = host && host.querySelector('.mealtable');
+      if (table) {
+        table.classList.remove('just-made');
+        void table.offsetWidth;
+        table.classList.add('just-made');
+      }
+      return;
+    }
+    const edit = e.target.closest('[data-mealedit]');
+    if (edit) {
+      const id = edit.dataset.mealedit;
+      const st = loadMeal(id);
+      st.edit = !st.edit;
+      saveMeal(id, st);
+      renderMeal(id);
+      renderHome();
+      const host = $('#mealBody-' + id);
+      const first = host && host.querySelector('.mcedit');
+      if (first) first.focus();
+      return;
+    }
+    const cell = e.target.closest('.mcell[data-meal]');
+    if (cell) {
+      const id = cell.dataset.mealid;
+      const set = String(cell.dataset.meal || '').split('|');
+      const day = set[0], k = set[1];
+      if (!day || !k) return;
+      const st = loadMeal(id);
+      const def = mealStyle(MEALS[id], st.style);
+      const pool = (k === 'b' ? def.breakfast : def.dinner) || [];
+      const cur = st.plan[day][k];
+      const others = pool.filter((m) => m !== cur);
+      if (others.length) st.plan[day][k] = others[Math.floor(Math.random() * others.length)];
+      saveMeal(id, st);
+      renderHome();
+      cell.textContent = st.plan[day][k];
+      cell.classList.remove('pop');
+      void cell.offsetWidth;
+      cell.classList.add('pop');
+      return;
+    }
   });
 
   document.addEventListener('click', (e) => {
     const gotoBtn = e.target.closest('[data-goto]');
     if (gotoBtn) {
-      const part = gotoBtn.dataset.part;
-      if (part === 'schedCard') {
-        $$('.tabbtn').forEach((b) => b.classList.toggle('is-on', b.dataset.goto === 'office'));
-        $$('.tab').forEach((s) => s.classList.toggle('is-on', s.id === 'tab-office'));
-        $('#searchPanel').hidden = true; $('#officeBody').hidden = false; $('#q').value = ''; $('#qclear').hidden = true;
-        const el = $('#schedCard');
-        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1500);
-        return;
-      }
-      go(gotoBtn.dataset.goto, part || '');
+      navigate(gotoBtn.dataset.goto, gotoBtn.dataset.part || '');
       return;
     }
 
@@ -905,6 +1228,35 @@
         const txt = row && row.querySelector('.row-text');
         if (txt) txt.classList.toggle('done');
         row && row.classList.toggle('is-done');
+        renderHome();
+        return;
+      }
+      if (key === 'goals') {
+        saveGoals(loadGoals().map((it) => it.id === id ? Object.assign({}, it, { done: !it.done }) : it));
+        ck.classList.toggle('on');
+        ck.setAttribute('aria-pressed', ck.classList.contains('on'));
+        const grow = ck.closest('.row');
+        if (grow) {
+          const txt = grow.querySelector('.row-text');
+          if (txt) txt.classList.toggle('done');
+          grow.classList.toggle('is-done');
+        }
+        renderHome();
+        return;
+      }
+      if (key.indexOf('recipe.') === 0) {
+        const rid = key.slice(7);
+        saveRecipes(rid, loadRecipes(rid).map((it) => it.id === id ? Object.assign({}, it, { done: !it.done }) : it));
+        ck.classList.toggle('on'); ck.setAttribute('aria-pressed', ck.classList.contains('on'));
+        const row = ck.closest('.row');
+        if (row) {
+          row.classList.toggle('is-done');
+          const top = row.querySelector('.row-top');
+          const old = top && top.querySelector('.badge');
+          if (old) old.parentNode.removeChild(old);
+          if (ck.classList.contains('on') && top) top.insertAdjacentHTML('beforeend', '<span class="badge tone-green">해봄</span>');
+        }
+        renderHome();
         return;
       }
       const kind = key; // 'schedule' | 'routine'
@@ -917,16 +1269,40 @@
     const del = e.target.closest('[data-del]');
     if (del) {
       const key = del.dataset.key, id = del.dataset.id;
+      if (key === 'goals') {
+        saveGoals(loadGoals().filter((it) => it.id !== id));
+        renderGoals();
+        renderHome();
+        return;
+      }
+      if (key.indexOf('recipe.') === 0) {
+        const rid = key.slice(7);
+        saveRecipes(rid, loadRecipes(rid).filter((it) => it.id !== id));
+        const hostR = del.closest('.list');
+        if (hostR) {
+          const part = del.closest('.part');
+          const defPart = (function () {
+            let found = null;
+            D.rooms.forEach((r) => r.parts.forEach((p) => { if (p.recipes && p.recipes.id === rid) found = p; }));
+            return found;
+          })();
+          if (part && defPart) hostR.outerHTML = recipesHTML(defPart);
+        }
+        renderHome();
+        return;
+      }
       if (key.indexOf('list.') === 0) {
         const listId = key.slice(5);
         saveList(listId, loadList(listId).filter((it) => it.id !== id));
         const host = del.closest('.list');
         if (host) host.innerHTML = listRows(listId);
+        renderHome();
       } else if (key.indexOf('status.') === 0) {
         const sid = key.slice(7);
         saveStatus(sid, loadStatus(sid).filter((it) => it.id !== id));
         const host = del.closest('.list');
         if (host) host.innerHTML = statusRows(STATUS[sid]);
+        renderHome();
       } else {
         write(key, loadSchedule(key).filter((it) => it.id !== id));
         renderSched();
@@ -948,12 +1324,49 @@
       saveStatus(sid, items);
       const host = st.closest('.list');
       if (host) host.innerHTML = statusRows(STATUS[sid]);
+      renderHome();
       return;
     }
   });
 
   document.addEventListener('submit', (e) => {
     const form = e.target;
+    if (form.matches('[data-addrecipe]')) {
+      e.preventDefault();
+      const id = form.dataset.addrecipe;
+      const titleInput = form.querySelector('input[name="title"]');
+      const urlInput = form.querySelector('input[name="url"]');
+      const noteInput = form.querySelector('input[name="note"]');
+      const title = titleInput.value.trim();
+      let url = (urlInput.value || '').trim();
+      if (!title) { titleInput.focus(); return; }
+      if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+      saveRecipes(id, loadRecipes(id).concat([{ id: uid(), title: title, url: url, note: noteInput.value.trim(), done: false }]));
+      titleInput.value = ''; urlInput.value = ''; noteInput.value = '';
+      const part = (function () {
+        let found = null;
+        D.rooms.forEach((r) => r.parts.forEach((p) => { if (p.recipes && p.recipes.id === id) found = p; }));
+        return found;
+      })();
+      const host = form.parentElement.querySelector('.list');
+      if (host && part) host.outerHTML = recipesHTML(part);
+      renderHome();
+      titleInput.focus();
+      return;
+    }
+    if (form.matches('[data-addgoal]')) {
+      e.preventDefault();
+      const period = form.dataset.addgoal;
+      const input = form.querySelector('input[name="text"]');
+      const text = input.value.trim();
+      if (!text) { input.focus(); return; }
+      saveGoals(loadGoals().concat([{ id: uid(), period: period, text: text, done: false }]));
+      input.value = '';
+      renderGoals();
+      renderHome();
+      input.focus();
+      return;
+    }
     if (form.matches('[data-addtodo]')) {
       e.preventDefault();
       const input = form.querySelector('input[name="text"]');
@@ -964,6 +1377,7 @@
       const host = form.parentElement.querySelector('.list');
       if (host) host.innerHTML = todoRows(todoMonth);
       renderTodoPin();
+      renderHome();
       input.focus();
       return;
     }
@@ -1004,6 +1418,7 @@
       input.value = '';
       const host = form.parentElement.querySelector('.list');
       if (host) host.innerHTML = listRows(listId);
+      renderHome();
       input.focus();
       return;
     }
@@ -1017,6 +1432,7 @@
       input.value = '';
       const host = form.parentElement.querySelector('.list');
       if (host) host.innerHTML = statusRows(STATUS[sid]);
+      renderHome();
       input.focus();
       return;
     }
@@ -1034,7 +1450,7 @@
       } else {
         arr.push({ id: uid(), text: text, when: '직접 추가', note: '', done: false });
       }
-      write(kind, arr);
+      write(kind === 'routine' ? 'routine' : 'schedule', arr);
       input.value = '';
       renderSched();
       return;
@@ -1081,19 +1497,19 @@
   function init() {
     migrate();
     const d = new Date();
-    $('#snap').textContent = 'SNAPSHOT · ' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
-    renderTabs();
+    const live = $('#liveDate');
+    if (live) live.textContent = String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
     roomsHost();
-    $('.hero').innerHTML = heroHTML();
-    renderBubble();
-    renderPins();
-    $('#schedBody').innerHTML = schedHTML();
+    renderHome();
+    const sb = $('#schedBody');
+    if (sb) sb.innerHTML = schedHTML();
+    renderGoals();
     renderTodo();
     $('#footLinks').innerHTML = D.links.map((l) =>
       '<a href="' + esc(l.href) + '" target="_blank" rel="noopener">' + esc(l.label) + ' ↗</a>'
     ).join('');
     const hash = (location.hash || '').replace('#', '');
-    if (hash && (hash === 'office' || D.rooms.some((r) => r.id === hash))) go(hash, '');
+    if (hash && (hash === 'office' || hash === 'schedule' || hash === 'todo' || hash === 'goals' || D.rooms.some((r) => r.id === hash))) navigate(hash, '');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
