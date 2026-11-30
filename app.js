@@ -179,6 +179,28 @@
     if (b) b.innerHTML = bubbleHTML();
   }
 
+  /* 오피스 지도 위 — 4개 방 말풍선 핀 */
+  function pinsHTML() {
+    return D.rooms.map((r) => {
+      const at = (r.map && r.map.at) || [50, 50];
+      const note = String((r.map && r.map.note) || '').replace(/\{\{day\}\}/g, todayName());
+      return (
+        '<button type="button" class="pin tone-' + esc(r.tone) + '" style="--x:' + at[0] + '%;--y:' + at[1] + '%" data-goto="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 방 열기">' +
+          '<span class="phead"><span class="pemoji" aria-hidden="true">' + r.emoji + '</span>' +
+            '<span class="pname">' + esc(r.name) + '</span></span>' +
+          (note ? '<span class="pnote">' + esc(note) + '</span>' : '') +
+        '</button>'
+      );
+    }).join('');
+  }
+
+  function renderPins() {
+    const map = $('#map');
+    if (!map) return;
+    $$('.pin', map).forEach((p) => p.parentNode.removeChild(p));
+    map.insertAdjacentHTML('beforeend', pinsHTML());
+  }
+
   /* 방마다 — 그 방의 지금 상태 한두 줄 */
   function roomBubbleHTML(room) {
     const lines = (room.bubble || []).map((t) => String(t).replace(/\{\{day\}\}/g, todayName()));
@@ -571,6 +593,7 @@
     roomsHost();
     $('.hero').innerHTML = heroHTML();
     renderBubble();
+    renderPins();
     $('#schedBody').innerHTML = schedHTML();
     $('#footLinks').innerHTML = D.links.map((l) =>
       '<a href="' + esc(l.href) + '" target="_blank" rel="noopener">' + esc(l.label) + ' ↗</a>'
