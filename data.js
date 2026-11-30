@@ -1,0 +1,269 @@
+/* 고봉이 집무실 — 2026-11-30 기준 데이터 */
+window.OFFICE = {
+  owner: '혜리',
+  snapshot: '2026-11-30',
+  links: [
+    { label: 'IP 수첩', href: 'https://gobongi9988.github.io/ip-note/' },
+    { label: '영어 노트', href: 'https://gobongi9988.github.io/english-note/' },
+    { label: '시동', href: 'https://gobongi9988.github.io/energy-spark/' }
+  ],
+
+  /* ── 일정 · 루틴 (4개 방 위, 오피스 최상단) ── */
+  schedule: [
+    {
+      id: 'sch-library-lastday',
+      text: '상계도서관 마지막 대출일',
+      short: '도서관 마지막 대출 20시',
+      date: '2026-11-30',
+      when: '오늘 20:00 마감',
+      note: '12/1부터 2028년 9월까지 리모델링 휴관 · 12/2 반납은 정문 무인반납함',
+      tone: 'red'
+    },
+    {
+      id: 'sch-trend2027',
+      text: '《트렌드 코리아 2027》 반납',
+      short: '트렌드 코리아 반납',
+      date: '2026-12-02',
+      when: '12월 2일(수)',
+      tone: 'purple'
+    },
+    {
+      id: 'sch-parenting',
+      text: '보건복지부 긍정양육 이벤트 발표',
+      short: '긍정양육 발표',
+      date: '2026-12-03',
+      when: '12월 3일(목)',
+      tone: 'green'
+    },
+    {
+      id: 'sch-wealth',
+      text: '《한국에서 부자 되는 가장 빠른 길》 반납',
+      short: '부자 되는 길 반납',
+      date: '2026-12-09',
+      when: '12월 9일(수)',
+      tone: 'purple'
+    }
+  ],
+  routines: [
+    {
+      id: 'rt-morning',
+      text: 'IP·라이선스 모닝 패키지 + 브랜드·테크 브리핑',
+      when: '월·수·금 08:30',
+      tone: 'blue'
+    },
+    {
+      id: 'rt-pay',
+      text: '네이버페이 클릭적립',
+      when: '매일 10:00',
+      note: '잔액 13,226원',
+      tone: 'green'
+    },
+    {
+      id: 'rt-saesonyeon',
+      text: '새소년 새 소식 확인',
+      when: '매주 월 12:00',
+      tone: 'purple'
+    }
+  ],
+
+  /* ── 4개 방 ── */
+  rooms: [
+    {
+      id: 'study',
+      emoji: '📘',
+      name: '공부',
+      sub: 'IP · 영어 · 중국어',
+      tone: 'blue',
+      parts: [
+        {
+          id: 'ipnote',
+          icon: '📘',
+          tone: 'blue',
+          title: 'IP·라이선스 수첩',
+          meta: ['6탭 · 44주제 · 234장', '월·수·금 08:30'],
+          desc: '상표권·라이선스 모닝 패키지가 ip-note에 쌓여요. 상표권·라이선스·필수지식·중요·사전·기사 6탭.',
+          link: { label: 'ip-note 열기', href: 'https://gobongi9988.github.io/ip-note/' },
+          list: {
+            id: 'study-ip',
+            placeholder: '오늘 볼 주제, 사전에 찾을 용어',
+            seed: [{ text: '오늘 모닝 패키지 카드 3장 훑기', done: false }]
+          }
+        },
+        {
+          id: 'english',
+          icon: '✏️',
+          tone: 'green',
+          title: '영어 노트',
+          meta: ['문자 영어 회화', '첨삭 · 완성 문장'],
+          desc: '문자로 주고받은 영어 문장과 첨삭이 english-note에 쌓여요. 오늘 쓴 표현을 여기에 옮겨 적어도 좋아요.',
+          link: { label: 'english-note 열기', href: 'https://gobongi9988.github.io/english-note/' },
+          list: {
+            id: 'study-en',
+            placeholder: '외울 표현, 다시 써볼 문장',
+            seed: []
+          }
+        },
+        {
+          id: 'chinese',
+          icon: '🀄',
+          tone: 'amber',
+          title: '중국어 노트',
+          meta: ['기초 · 회화'],
+          desc: '단어와 짧은 회화 표현을 적어두는 자리예요.',
+          list: {
+            id: 'study-zh',
+            placeholder: '단어 · 발음 · 뜻 (예: 谢谢 xièxie 고마워)',
+            seed: [
+              { text: '你好 nǐ hǎo — 안녕', done: false },
+              { text: '谢谢 xièxie — 고마워', done: false }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      id: 'sns',
+      emoji: '🎬',
+      name: 'SNS',
+      sub: '블로그 · 쇼츠',
+      tone: 'purple',
+      parts: [
+        {
+          id: 'blog',
+          icon: '📝',
+          tone: 'purple',
+          title: '블로그',
+          meta: ['글감 → 작성 중 → 발행'],
+          desc: '제목을 적고 상태 칩을 눌러 옮기면 돼요.',
+          statusList: {
+            id: 'sns-blog',
+            placeholder: '글감이 될 제목',
+            statuses: ['글감', '작성 중', '발행 완료'],
+            seed: [
+              { text: '겨울 시즌 소싱 정리', status: 0 },
+              { text: '상표권 분쟁 사례 메모', status: 1 },
+              { text: '위탁판매 시작할 때 확인한 것', status: 2 }
+            ]
+          }
+        },
+        {
+          id: 'shorts',
+          icon: '🎞️',
+          tone: 'red',
+          title: '유튜브 쇼츠',
+          meta: ['해외 이슈 · 랭킹 썰', '발그림 5컷'],
+          desc: '1편은 끝났고 2편 대본까지 나왔어요. 다음은 2편 녹음·편집.',
+          list: {
+            id: 'sns-shorts',
+            placeholder: '다음 편 소재, 대본 아이디어',
+            seed: [
+              { text: '방향 — 해외 이슈·재밌는 랭킹 썰', done: true },
+              { text: '1편 5컷 완성 — 플로리다 다이아 절도', done: true },
+              { text: '캐릭터 확정 — 살구색 발그림', done: true },
+              { text: '2편 대본 완료 — 오피스텔 썰', done: true },
+              { text: '2편 녹음·편집 (캡컷)', done: false }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      id: 'health',
+      emoji: '🌿',
+      name: '건강·미용',
+      sub: '식단 · 몸풀기 · 관리',
+      tone: 'green',
+      parts: [
+        {
+          id: 'diet',
+          icon: '🥗',
+          tone: 'green',
+          title: '당뇨·고지혈증 식단',
+          meta: ['아침 · 저녁', '반찬 2~3가지'],
+          desc: '잡곡밥은 2/3 공기, 채소 → 단백질 → 밥 순서로.',
+          chips: ['여주', '미역·다시마 초무침', '등푸른생선', '두부·콩', '톳무침'],
+          table: [
+            ['월', '연두부 · 시금치나물 · 구운 생김', '고등어구이 · 시금치나물 · 백김치'],
+            ['화', '달걀찜 · 시금치나물 · 구운 생김', '두부부침 · 양배추찜 · 백김치'],
+            ['수', '달걀말이 · 미역무침 · 구운 생김', '삼치구이 · 브로콜리 무침 · 백김치'],
+            ['목', '청국장(두부·버섯) · 미역무침 · 생김', '닭안심 채소찜 · 콩나물무침 · 겉절이'],
+            ['금', '연두부 · 콩나물무침 · 백김치', '연어구이 · 표고버섯볶음 · 겉절이'],
+            ['토', '달걀찜 · 표고버섯볶음 · 구운 생김', '두부부침 · 브로콜리 무침 · 겉절이'],
+            ['일', '소고기무국 · 톳무침 · 백김치', '가자미구이 · 톳무침 · 구운 생김']
+          ]
+        },
+        {
+          id: 'spark',
+          icon: '🤸',
+          tone: 'amber',
+          title: '몸풀기 · 페이스요가',
+          meta: ['몸풀기 35개', '페이스요가 5종 · 두피마사지'],
+          desc: '시동 앱에서 기분 따라 골라 하면 돼요.',
+          link: { label: '시동 열기', href: 'https://gobongi9988.github.io/energy-spark/' },
+          list: {
+            id: 'health-spark',
+            placeholder: '오늘 해볼 동작, 몸 상태 메모',
+            seed: []
+          }
+        },
+        {
+          id: 'care',
+          icon: '💊',
+          tone: 'pink',
+          title: '관리 메모',
+          meta: ['영양제 · 루틴'],
+          desc: '먹는 것, 바르는 것, 주기적으로 챙길 것.',
+          list: {
+            id: 'health-care',
+            placeholder: '영양제, 피부·두피 관리',
+            seed: []
+          }
+        }
+      ]
+    },
+    {
+      id: 'faith',
+      emoji: '🙏',
+      name: '신앙·마인드',
+      sub: '감사 · 기도 · 독서',
+      tone: 'amber',
+      parts: [
+        {
+          id: 'prayer',
+          icon: '🙏',
+          tone: 'amber',
+          title: '감사 · 기도 메모',
+          meta: ['직접 적고 체크'],
+          desc: '오늘 감사한 것, 기도 제목, 마음에 남은 한 줄.',
+          list: {
+            id: 'faith-prayer',
+            placeholder: '감사 · 기도 · 마음에 남은 것',
+            seed: []
+          }
+        },
+        {
+          id: 'books',
+          icon: '📚',
+          tone: 'purple',
+          title: '철학 · 마인드 독서',
+          meta: ['노원구립도서관 관심도서 21권', '읽는 중'],
+          desc: '지금 읽는 책을 마치면 관심도서에서 골라 상호대차로 빌려요.',
+          books: [
+            '사물의 소멸', '리추얼의 종말', '시간의 향기', '공명',
+            '아무것도 하지 않는 법', '소유냐 존재냐', '시지프 신화', '월든',
+            '마음의 어휘력', '악인론', '고요하고 단단하게, 채근담',
+            '감정은 패턴이다', '부의 인문학', '생각에 관한 생각',
+            '매일의 기록이 특별해지는 아이패드 캘리그라피'
+          ],
+          booksTotal: 21,
+          link: { label: '노원구립도서관', href: 'https://www.nowonlib.kr/' },
+          list: {
+            id: 'faith-books',
+            placeholder: '독서 메모, 인용하고 싶은 문장',
+            seed: []
+          }
+        }
+      ]
+    }
+  ]
+};

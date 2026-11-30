@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>고봉이 집무실</title>
+<meta name="theme-color" content="#FAF6EF">
+<meta name="description" content="혜리 님의 4개 방 — 공부 · SNS · 건강·미용 · 신앙·마인드">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="styles.css?v=20261130a">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="appbar">
+    <span class="avatar" aria-hidden="true">
+      <svg viewBox="0 0 40 40" width="26" height="26">
+        <path d="M9 12.5h16.2A5.3 5.3 0 0 1 30.5 17.8v10.4A5.3 5.3 0 0 1 25.2 33.5H14.3A5.3 5.3 0 0 1 9 28.2V12.5Z" fill="#F6C641"/>
+        <circle cx="16.4" cy="21.6" r="2.1" fill="#20201C"/>
+        <circle cx="23.2" cy="21.6" r="2.1" fill="#20201C"/>
+        <path d="M16.8 26.6c1.1 1.2 2.6 1.8 4.1 1.8s3-.6 4.1-1.8" stroke="#20201C" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+        <circle cx="13.4" cy="24.3" r="1.5" fill="#F3A7A0" opacity=".75"/>
+        <circle cx="26.2" cy="24.3" r="1.5" fill="#F3A7A0" opacity=".75"/>
+      </svg>
+    </span>
+    <div class="who">
+      <h1>고봉이 집무실</h1>
+      <p>혜리 님의 하루를 챙기는 비서실</p>
+    </div>
+    <span class="snap" id="snap">SNAPSHOT · 11.30</span>
+  </header>
+
+  <nav class="tabs" id="tabs" aria-label="집무실 탭"></nav>
+
+  <main>
+    <section class="tab is-on" id="tab-office" aria-label="오피스">
+      <div class="searchbar">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="#A79F8E" stroke-width="2" fill="none"/><path d="m16.5 16.5 4 4" stroke="#A79F8E" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="q" type="search" placeholder="글 · 메모 · 일정 검색" autocomplete="off" aria-label="통합 검색">
+        <button class="qclear" id="qclear" type="button" aria-label="검색 지우기" hidden>✕</button>
+      </div>
+
+      <div id="searchPanel" class="searchpanel" hidden></div>
+
+      <div id="officeBody">
+        <section class="hero">
+          <p class="eyebrow">WORKSPACE</p>
+          <h2>혜리 님, 오늘도<br><mark>제가 챙겨둘게요</mark></h2>
+          <p class="hero-sub">일정과 루틴은 여기 모아두고, 방은 지도에서 눌러 열어요.</p>
+          <div class="chips" id="heroChips"></div>
+          <div class="tiles" id="tiles"></div>
+        </section>
+
+        <section class="card sched" id="schedCard">
+          <div class="card-head">
+            <span class="icon tone-red">🔔</span>
+            <div class="card-title">
+              <h3>일정 · 루틴</h3>
+              <p>다가오는 일정과 돌아오는 루틴</p>
+            </div>
+            <span class="head-hint">직접 추가 가능</span>
+          </div>
+          <div id="schedBody"></div>
+        </section>
+
+        <section class="card mapcard">
+          <div class="maphead">
+            <p class="eyebrow">OFFICE MAP · 4 ROOMS</p>
+            <span class="head-hint">핀을 눌러 이동</span>
+          </div>
+          <div class="map" id="map">
+            <img src="assets/gobongi-office-map.webp" alt="원목 책상에서 일하는 고봉이의 아이소메트릭 집무실" width="1000" height="1000" fetchpriority="high">
+            <button class="pin tone-blue" style="left:20%;top:20%" data-goto="study" aria-label="공부 방 열기"><span>📘</span>공부<i></i></button>
+            <button class="pin tone-purple" style="left:31%;top:57%" data-goto="sns" aria-label="SNS 방 열기"><span>🎬</span>SNS<i></i></button>
+            <button class="pin tone-green" style="left:80%;top:62%" data-goto="health" aria-label="건강·미용 방 열기"><span>🌿</span>건강·미용<i></i></button>
+            <button class="pin tone-amber" style="left:73%;top:23%" data-goto="faith" aria-label="신앙·마인드 방 열기"><span>🙏</span>신앙·마인드<i></i></button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-links" id="footLinks"></div>
+    <p>적은 내용은 이 기기 브라우저에만 저장돼요.</p>
+  </footer>
+</div>
+<script src="data.js?v=20261130a"></script>
+<script src="app.js?v=20261130a"></script>
+</body>
+</html>

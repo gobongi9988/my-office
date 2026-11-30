@@ -1,0 +1,14 @@
+{
+  "name": "고봉이 집무실",
+  "short_name": "집무실",
+  "description": "혜리 님의 4개 방 — 공부 · SNS · 건강·미용 · 신앙·마인드",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FAF6EF",
+  "theme_color": "#FAF6EF",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
