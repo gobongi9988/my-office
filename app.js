@@ -94,7 +94,11 @@
       saved = raw ? JSON.parse(raw) : null;
     } catch (e) { saved = null; }
     const st = Object.assign({ style: def.styles[0].id, plan: null, edit: false }, (saved && typeof saved === 'object' && !Array.isArray(saved)) ? saved : {});
-    if (!def.styles.some((s) => s.id === st.style)) st.style = def.styles[0].id;
+    if (!def.styles.some((s) => s.id === st.style)) {
+      /* 사라진 스타일이 저장돼 있으면 그 외식 메뉴가 남지 않도록 기본 스타일로 다시 짠다 */
+      st.style = def.styles[0].id;
+      st.plan = null;
+    }
     if (!st.plan || typeof st.plan !== 'object' || Array.isArray(st.plan)) st.plan = buildMealPlan(def, st.style);
     MEAL_DAYS.forEach((d) => {
       const p = st.plan[d];
@@ -278,7 +282,7 @@
   const CARD_INFO = {
     study: { badge: '234장', lines: ['IP 수첩 · 영어 · 중국어', '월·수·금 08:30 모닝 패키지'] },
     sns: { badge: '2편', lines: ['블로그 · 유튜브 쇼츠', '쇼츠 2편 대본 완료'] },
-    health: { badge: '', lines: ['생리 케어 · 식단 · 시동 앱', '오늘 {{day}}요일 식단'] },
+    health: { badge: '', lines: ['생리 케어 · 몸풀기 · 관리', '오늘 {{day}}요일 컨디션 체크'] },
     faith: { badge: '21권', lines: ['감사·기도 · 관심도서 21권', '요즘은 철학·에세이'] },
     cook: { badge: '딸깍', lines: ['딸깍 레시피 · 일주일 식단', '오늘 저녁 메뉴 고민 끝'] }
   };
@@ -292,7 +296,6 @@
   function stripHTML() {
     const s = homeStats();
     const items = [
-      { n: D.rooms.length, l: '개 방', cls: 't-green' },
       { n: s.up + '건', l: '남은 일정', cls: 't-blue' },
       { n: s.todo + '건', l: 'TO-DO', cls: 't-orange' },
       { n: s.cycle, l: '생리 예정', cls: 't-pink' }
@@ -907,7 +910,7 @@
         '<thead><tr><th>요일</th><th>아침</th><th>저녁</th></tr></thead>' +
         '<tbody>' + rows + '</tbody>' +
       '</table></div>' +
-      '<p class="mealnote">칸을 누르면 같은 스타일의 다른 메뉴로 바뀌어요 · 건강·미용 방의 당뇨·고지혈증 식단과 같은 기준으로 짜드려요.</p>'
+      '<p class="mealnote">칸을 누르면 같은 스타일의 다른 메뉴로 바뀌어요 · 버튼 한 번이면 일주일이 새로 채워져요.</p>'
     );
   }
   function renderMeal(id) {

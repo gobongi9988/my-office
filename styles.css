@@ -873,9 +873,9 @@ body { min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom
 .bmemo:active { transform: scale(.985); }
 .bmemo:focus-visible { outline: 2px solid #C9A24E; outline-offset: 2px; }
 
-/* 4칸 요약 */
+/* 3칸 요약 */
 .strip {
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(3, 1fr);
   margin-top: 12px;
   background: #fff;
   border: 1px solid var(--line);
