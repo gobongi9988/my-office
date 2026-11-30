@@ -386,7 +386,7 @@ body {
 table.diet { width: 100%; border-collapse: collapse; font-size: 12px; }
 table.diet thead th {
   font-size: 10.5px; font-weight: 800; letter-spacing: .06em; color: #A2947C;
-  text-align: left; padding: 4px 8px 7px; border-bottom: 1px solid #EFE7D8;
+  text-align: left; padding: 4px 8px 7px; border-bottom: 1px solid #EFE7D8; white-space: nowrap;
 }
 table.diet tbody th {
   width: 26px; text-align: left; vertical-align: top;
@@ -412,7 +412,7 @@ table.diet tbody tr:last-child th, table.diet tbody tr:last-child td { border-bo
   flex: none; margin-top: 1px;
   border: none; border-radius: 8px; cursor: pointer;
   font: inherit; font-size: 11px; font-weight: 800;
-  padding: 5px 8px; min-width: 60px;
+  padding: 5px 8px; width: 68px; min-width: 68px; text-align: center; white-space: nowrap;
   background: #F2EEE4; color: #7C7464;
   transition: transform .12s ease;
 }
@@ -474,5 +474,6 @@ table.diet tbody tr:last-child th, table.diet tbody tr:last-child td { border-bo
   main .tab.is-on:not(#tab-office) .roomhead,
   main .tab.is-on:not(#tab-office) .roomfoot { grid-column: 1 / -1; }
   main .tab.is-on:not(#tab-office) .card { margin-top: 0; }
+  main .tab.is-on:not(#tab-office) .card.part.wide { grid-column: 1 / -1; }
   main .tab.is-on:not(#tab-office) .roomfoot { margin-top: 4px; }
 }

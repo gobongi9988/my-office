@@ -256,7 +256,7 @@
         : '');
 
     return (
-      '<article class="card part" data-part-id="' + key + '" id="' + key + '">' +
+      '<article class="card part' + (part.table ? ' wide' : '') + '" data-part-id="' + key + '" id="' + key + '">' +
         '<header class="part-head">' +
           '<span class="icon tone-' + (part.tone || room.tone) + '">' + (part.icon || room.emoji) + '</span>' +
           '<div class="part-title"><h3>' + esc(part.title) + '</h3>' + meta + '</div>' +
