@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>고봉이 집무실</title>
 <meta name="theme-color" content="#FAF6EF">
-<meta name="description" content="혜리 님의 5개 방 — 공부 · SNS · 건강·미용 · 신앙·마인드 · 루틴">
+<meta name="description" content="혜리 님의 집무실 — 오늘 루틴 · 공부 · SNS · 건강·미용 · 신앙·마인드">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=20261201o">
+<link rel="stylesheet" href="styles.css?v=20261201p">
 </head>
 <body>
 <div class="wrap">
@@ -44,13 +44,13 @@
         <button type="button" class="bmemo" id="heroMemo" data-goto="todo" aria-label="이번 달 TO-DO 메모 — TO-DO 목록으로 이동"></button>
       </div>
 
-      <button type="button" class="rtbarhome" id="rtBarHome" data-rtplayer aria-label="오늘 루틴 — 루틴 플레이어 열기"></button>
+      <section class="rthome" id="rtHomeCard" aria-label="오늘 루틴"></section>
 
       <div class="strip" id="strip"></div>
 
       <div class="roomsec" id="roomSec">
         <h2 class="roomsec-t">방</h2>
-        <span class="roomsec-hint" id="roomHint">5개 · 끌어서 순서 바꾸기</span>
+        <span class="roomsec-hint" id="roomHint">4개 · 끌어서 순서 바꾸기</span>
         <button type="button" class="orderedit" id="roomOrderBtn" aria-pressed="false" aria-label="방 카드 순서 편집">순서 편집</button>
       </div>
       <div class="roomgrid" id="roomGrid"></div>
@@ -99,20 +99,6 @@
   </footer>
 </div>
 
-<!-- 루틴 플레이어 -->
-<div class="rtsheet" id="rtPlayer" hidden>
-  <div class="rtsheet-panel" role="dialog" aria-modal="true" aria-labelledby="rtPlayerTitle">
-    <div class="rtshead">
-      <div class="rtshead-t">
-        <h2 id="rtPlayerTitle">오늘 루틴</h2>
-        <p id="rtPlayerSub">차례대로 하나씩</p>
-      </div>
-      <button type="button" class="gclose" data-rtplclose aria-label="루틴 플레이어 닫기">✕</button>
-    </div>
-    <div class="rtsbody" id="rtPlayerBody"></div>
-  </div>
-</div>
-
 <!-- 목표 관리 (편집 → 에서 열리는 시트) -->
 <div class="gsheet" id="goalSheet" hidden>
   <div class="gsheet-panel" role="dialog" aria-modal="true" aria-labelledby="goalSheetTitle">
@@ -147,7 +133,7 @@
   <button type="button" class="bnav" data-goto="todo"><span class="ncircle" aria-hidden="true"></span>TO-DO</button>
 </nav>
 
-<script src="data.js?v=20261201o"></script>
-<script src="app.js?v=20261201o"></script>
+<script src="data.js?v=20261201p"></script>
+<script src="app.js?v=20261201p"></script>
 </body>
 </html>

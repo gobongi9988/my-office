@@ -228,8 +228,7 @@
     study: { badge: '234장', lines: ['IP 수첩 · 영어 노트', '월·수·금 08:30 모닝 패키지'] },
     sns: { badge: '2편', lines: ['블로그 · 유튜브 쇼츠', '쇼츠 2편 대본 완료'] },
     health: { badge: '', lines: ['생리 케어 · 몸풀기 · 관리', '오늘 {{day}}요일 컨디션 체크'] },
-    faith: { badge: '21권', lines: ['감사·기도 · 관심도서 21권', '요즘은 철학·에세이'] },
-    routine: { badge: '', lines: ['오늘 루틴 · 이번 달 달력', '자동화 알림 10개 현황'] }
+    faith: { badge: '21권', lines: ['감사·기도 · 관심도서 21권', '요즘은 철학·에세이'] }
   };
 
   function heroBubbleHTML() {
@@ -252,33 +251,25 @@
 
   /* ── 방 카드 순서 (아이폰 위젯처럼 직접 바꾸기) ── */
   const ORDER_KEY = 'roomOrder';
-  /* 기본 순서 — 루틴이 젤 위(1번) */
-  const DEFAULT_ROOM_ORDER = ['routine', 'study', 'sns', 'health', 'faith'];
-  /* 예전 기본값(루틴이 맨 아래) — 저장된 순서가 이 값이면 새 기본값으로 바꿔 준다 */
-  const LEGACY_ROOM_ORDER = ['study', 'sns', 'health', 'faith', 'routine'];
+  /* 홈 방 그리드에 보이는 방 — 루틴은 홈 상단 '오늘 루틴' 카드가 맡고 방 카드에서는 뺀다 */
+  const HOME_ROOM_IDS = ['study', 'sns', 'health', 'faith'];
+  const DEFAULT_ROOM_ORDER = ['study', 'sns', 'health', 'faith'];
   const ORDER_VER = 'roomOrderVer';
   let roomEditing = false;
   let wiggleTimer = null;
 
-  /* 저장된 순서 → 지금 있는 방만 남기고, 새로 생긴 방은 뒤에 붙인다 */
+  function gridRooms() { return D.rooms.filter((r) => HOME_ROOM_IDS.indexOf(r.id) >= 0); }
+
+  /* 저장된 순서 → 지금 보이는 방만 남기고, 새로 생긴 방은 뒤에 붙인다 */
   function loadRoomOrder() {
-    const ids = D.rooms.map((r) => r.id);
+    const ids = gridRooms().map((r) => r.id);
     const base = DEFAULT_ROOM_ORDER.filter((id) => ids.indexOf(id) !== -1)
       .concat(ids.filter((id) => DEFAULT_ROOM_ORDER.indexOf(id) === -1));
-    let saved = read(ORDER_KEY, null);
+    const saved = read(ORDER_KEY, null);
     if (!Array.isArray(saved) || !saved.length) { write(ORDER_VER, 2); return base; }
-    if (saved.length === LEGACY_ROOM_ORDER.length && saved.every((id, i) => id === LEGACY_ROOM_ORDER[i])) {
-      write(ORDER_VER, 2);
-      return base;
-    }
     const out = saved.filter((id, i) => ids.indexOf(id) !== -1 && saved.indexOf(id) === i);
     base.forEach((id) => { if (out.indexOf(id) === -1) out.push(id); });
-    /* 한 번만 — 예전 버전에서 루틴이 맨 위로 안 올라가던 순서는 루틴을 1번으로 올려 준다 */
-    if (readRaw(ORDER_VER, 0) !== 2) {
-      const ri = out.indexOf('routine');
-      if (ri > 0) { out.splice(ri, 1); out.unshift('routine'); saveRoomOrder(out); }
-      write(ORDER_VER, 2);
-    }
+    write(ORDER_VER, 2);
     return out;
   }
 
@@ -314,20 +305,10 @@
     const total = list.length;
     return list.map((r, i) => {
       const info = CARD_INFO[r.id] || { badge: '', lines: [r.sub] };
-      const badge = r.id === 'health' ? s.cycle : (r.id === 'routine' ? routineBadge() : info.badge);
-      let texts = info.lines.slice();
-      if (r.id === 'routine') {
-        const rt = routineTodayList();
-        const done = rt.filter((x) => routineDone(x.id)).length;
-        texts = [
-          rt.length ? '오늘 루틴 ' + rt.length + '개 · ' + done + '개 완료' : '오늘 도는 루틴은 없어요',
-          '이번 달 달력 · 자동화 알림'
-        ];
-      }
-      const lines = texts.map((t, idx) =>
+      const badge = r.id === 'health' ? s.cycle : info.badge;
+      const lines = info.lines.map((t, idx) =>
         '<span class="rline' + (idx ? ' dim' : '') + '">' + esc(String(t).replace(/\{\{day\}\}/g, todayName())) + '</span>'
       ).join('');
-      /* 1번 카드는 CSS(:first-child)에서 전체 너비 — 드래그로 순서를 바꾸면 그 자리가 그대로 강조된다 */
       const head = '<span class="rhead">' +
           '<span class="rchip" aria-hidden="true">' + r.emoji + '</span>' +
           '<span class="rname">' + esc(r.name) + '</span>' +
@@ -378,7 +359,7 @@
       btn.setAttribute('aria-pressed', String(roomEditing));
       btn.setAttribute('aria-label', roomEditing ? '방 순서 편집 완료' : '방 카드 순서 편집');
     }
-    if (hint) hint.textContent = roomEditing ? '끌어서 이동 · ↑↓' : D.rooms.length + '개 · 끌어서 순서 바꾸기';
+    if (hint) hint.textContent = roomEditing ? '끌어서 이동 · ↑↓' : gridRooms().length + '개 · 끌어서 순서 바꾸기';
   }
 
   /* 히어로 배너 왼쪽 아래 — 이번 달 TO-DO 고정 메모지 */
@@ -416,8 +397,8 @@
   function renderHome() {
     const hb = $('#heroBubble');
     if (hb) hb.innerHTML = heroBubbleHTML();
-    const rbh = $('#rtBarHome');
-    if (rbh) rbh.innerHTML = homeRoutineBarHTML();
+    const rth = $('#rtHomeCard');
+    if (rth) rth.innerHTML = homeRoutineHTML();
     renderHomeMemo();
     const st = $('#strip');
     if (st) st.innerHTML = stripHTML();
@@ -640,25 +621,6 @@
     if (!map) return;
     $$('.pin', map).forEach((p) => p.parentNode.removeChild(p));
     map.insertAdjacentHTML('beforeend', pinsHTML());
-  }
-
-  /* 방마다 — 그 방의 지금 상태 한두 줄 */
-  function roomBubbleHTML(room) {
-    let lines = (room.bubble || []).map((t) => String(t).replace(/\{\{day\}\}/g, todayName()));
-    if (room.id === 'routine') {
-      const list = routineTodayList();
-      const done = list.filter((rt) => routineDone(rt.id)).length;
-      lines = [
-        list.length
-          ? (done >= list.length ? '오늘 루틴 ' + list.length + '개를 다 했어요!' : '오늘 루틴 ' + list.length + '개 중 ' + done + '개 했어요.')
-          : '오늘 도는 루틴은 없어요. 아래에서 새 루틴을 추가할 수 있어요.',
-        '일정 탭의 반복 루틴과 같은 목록이에요. 체크는 그날 하루짜리로 남아요.'
-      ];
-    }
-    if (!lines.length) return '';
-    return faceHTML() + '<div class="btext">' + lines.map((t, i) =>
-      '<p class="bline' + (i === 0 ? ' bmain' : '') + '">' + esc(t) + '</p>'
-    ).join('') + '</div>';
   }
 
   /* ── 월별 투두리스트 ── */
@@ -929,7 +891,6 @@
   ];
   const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
   let routineDate = todayStr();
-  let routineShowAll = false;
 
   /* 루틴 색깔 — 이모지 대신 색 동그라미 */
   const RT_COLORS = ['#F6C641', '#4F7CF7', '#22A861', '#9B6BFF', '#F06292', '#FF8A4C', '#2BB3C0', '#B0895B'];
@@ -1003,23 +964,6 @@
     else label = [1, 2, 3, 4, 5, 6, 0].filter((x) => d.indexOf(x) >= 0).map((x) => DAY_LABEL[x]).join('·');
     return label + (time ? ' ' + time : '');
   }
-  /* 예전에 저장된 루틴 항목에도 이모지·소요시간을 한 번 채워 준다 */
-  function syncRoutineMeta() {
-    const all = loadSchedule('routine');
-    let changed = false;
-    const out = all.map((it) => {
-      const seed = (D.routines || []).filter((d) => d.id === it.id)[0];
-      if (!seed) return it;
-      const patch = {};
-      if (!it.emoji && seed.emoji) patch.emoji = seed.emoji;
-      if (!it.mins && seed.mins) patch.mins = seed.mins;
-      if (!Object.keys(patch).length) return it;
-      changed = true;
-      return Object.assign({}, it, patch);
-    });
-    if (changed) write('routine', out);
-  }
-
   function routineLog() { return read('routineLog', []) || []; }
   function routineDone(id, date) {
     const d = date || todayStr();
@@ -1038,12 +982,6 @@
     const dow = new Date(d2t(d)).getDay();
     return loadSchedule('routine').filter((rt) => routineDays(rt).indexOf(dow) >= 0);
   }
-  function routineBadge() {
-    const list = routineTodayList();
-    if (!list.length) return '오늘 없음';
-    return list.filter((rt) => routineDone(rt.id)).length + '/' + list.length;
-  }
-
   function routineRowHTML(rt, date) {
     const done = routineDone(rt.id, date);
     return (
@@ -1060,10 +998,6 @@
   }
 
   /* ── 오늘 루틴 — 색 동그라미·체크·끌어서 순서 ── */
-  function rtTime(rt) {
-    const m = String(rt.when || '').match(/(\d{1,2}:\d{2})/);
-    return m ? m[1] : '';
-  }
   function routineSkipped(id, date) {
     const d = date || todayStr();
     return (read('routineSkip', []) || []).some((x) => x && x.id === id && x.d === d);
@@ -1076,20 +1010,12 @@
     if (!has) kept.push({ id: id, d: d });
     write('routineSkip', kept.slice(-800));
   }
-  function routineLeft(date) {
-    const d = date || todayStr();
-    return routineTodayList(d).filter((rt) => !routineDone(rt.id, d) && !routineSkipped(rt.id, d));
-  }
-
   function rtItemHTML(rt, idx, date, opts) {
     const done = routineDone(rt.id, date);
     const skipped = !done && routineSkipped(rt.id, date);
     const o = opts || {};
-    const bits = [];
-    if (rtTime(rt)) bits.push(rtTime(rt));
-    if (Number(rt.mins)) bits.push(rt.mins + '분');
-    let meta = bits.length ? bits.join(' · ') : (rt.when || '매일');
-    if (o.otherDay) meta += ' · ' + (rt.when || '다른 요일');
+    const meta = routineLabel(routineDays(rt), '');
+    if (o.otherDay) meta = meta + ' · 오늘 아님';
     return (
       '<div class="rtitem' + (done ? ' is-done' : '') + (skipped ? ' is-skip' : '') + (o.otherDay ? ' is-otherday' : '') + '" data-rtid="' + esc(rt.id) + '">' +
         '<button type="button" class="rtgrip" data-rtgrip="' + esc(rt.id) + '" aria-label="' + esc(rt.text) + ' 순서 옮기기 — 끌어서 이동">⠿</button>' +
@@ -1112,34 +1038,18 @@
     return '<div class="rtaddwrap" id="rtAddWrap" hidden>' + routineFormHTML() + '</div>';
   }
 
+  /* 루틴 관리 (홈 루틴 카드의 + 로 들어옴) — 추가 · 삭제 · 순서 · 체크 */
   function routineTodayHTML() {
     const date = todayStr();
     const all = loadSchedule('routine');
-    const dow = new Date(d2t(date)).getDay();
-    const todayList = all.filter((rt) => routineDays(rt).indexOf(dow) >= 0);
-    const list = routineShowAll ? all : todayList;
-    const doneN = todayList.filter((rt) => routineDone(rt.id, date)).length;
-    const skipN = todayList.filter((rt) => !routineDone(rt.id, date) && routineSkipped(rt.id, date)).length;
-    const canToggleAll = all.length > todayList.length || routineShowAll;
-    const head = '<div class="rtlhead">' +
-        '<span class="rtlsum"><b>' + doneN + '</b> / ' + todayList.length + ' 완료' + (skipN ? ' · ' + skipN + '개 건너뜀' : '') + '</span>' +
-        (canToggleAll
-          ? '<button type="button" class="rtlall' + (routineShowAll ? ' is-on' : '') + '" data-rtall aria-pressed="' + routineShowAll + '">' + (routineShowAll ? '오늘만 보기' : '전체 ' + all.length + '개 보기') + '</button>'
-          : '<span class="rtlhint">⠿ 끌어서 순서</span>') +
-      '</div>';
     const foot = '<div class="rtfoot">' +
-        (todayList.length
-          ? '<button type="button" class="rtstart" data-rtplayer>▶ 지금 루틴 시작</button>'
-          : '<span class="rtstart-empty">오늘은 도는 루틴이 없어요</span>') +
         '<button type="button" class="rtplus" data-rtaddopen aria-label="루틴 추가">+</button>' +
       '</div>';
     if (!all.length) {
-      return '<div class="empty">아직 루틴이 없어요. + 로 추가하면 매일·요일 반복으로 여기에 나와요.</div>' + foot + routineAddWrapHTML();
+      return '<div class="empty">아직 루틴이 없어요. + 로 추가해요.</div>' + foot + routineAddWrapHTML();
     }
-    const body = list.length
-      ? '<div class="rtlist">' + list.map((rt, i) => rtItemHTML(rt, i, date, { otherDay: routineDays(rt).indexOf(dow) < 0 })).join('') + '</div>'
-      : '<div class="empty">오늘 도는 루틴이 없어요. <b>전체 ' + all.length + '개 보기</b>로 다른 요일 루틴을 볼 수 있어요.</div>';
-    return head + body + foot + routineAddWrapHTML();
+    const body = '<div class="rtlist">' + all.map((rt, i) => rtItemHTML(rt, i, date, { otherDay: false })).join('') + '</div>';
+    return body + foot + routineAddWrapHTML();
   }
 
   /* 이번 달 — 루틴을 마친 날에 그 루틴 색깔 동그라미 */
@@ -1191,125 +1101,29 @@
     );
   }
 
-  /* ── 루틴 플레이어 (▶ 지금 루틴 시작) ── */
-  let rtPlayerIndex = 0;
-  let rtPlayerPlaying = false;
-  let rtPlayerOpen = false;
-
-  function rtPlayerList() { return routineTodayList(todayStr()); }
-
-  function rtPlayerHTML() {
+  /* ── 홈 상단 '오늘 루틴' 카드 — 등록된 루틴을 한눈에, 그 자리에서 체크 · + 로 관리 ── */
+  function homeRoutineHTML() {
     const today = todayStr();
-    const list = rtPlayerList();
-    const total = list.length;
-    if (!total) {
-      return '<div class="rtp-empty"><b>오늘 도는 루틴이 없어요</b><p>루틴 방에서 + 로 추가해 보세요.</p></div>' +
-        '<div class="rtp-foot"><button type="button" class="rtp-wide" data-rtplclose>닫기</button></div>';
-    }
-    if (rtPlayerIndex >= total) {
-      const doneN = list.filter((rt) => routineDone(rt.id, today)).length;
-      return (
-        '<div class="rtp-doneemo" aria-hidden="true">🌼</div>' +
-        '<div class="rtp-done"><b>오늘 루틴 완료!</b><p>' + total + '개 중 ' + doneN + '개 마쳤어요. 이 흐름 그대로 내일도.</p></div>' +
-        '<div class="rtp-foot"><button type="button" class="rtp-wide" data-rtplclose>닫기</button></div>'
-      );
-    }
-    const cur = list[rtPlayerIndex];
-    const next = list[rtPlayerIndex + 1];
-    const steps = list.map((rt, i) => {
+    const dow = new Date(d2t(today)).getDay();
+    const all = loadSchedule('routine');
+    const head = '<div class="rth-head">' +
+        '<h3>오늘 루틴</h3>' +
+        '<button type="button" class="rth-plus" data-rtmanage aria-label="루틴 관리 — 추가·삭제·순서·달력·알림">+</button>' +
+      '</div>';
+    if (!all.length) return head;
+    const rows = all.map((rt) => {
       const done = routineDone(rt.id, today);
-      const cls = 'rtp-step' + (i === rtPlayerIndex ? ' is-cur' : '') + (done ? ' is-done' : '') + (i < rtPlayerIndex && !done ? ' is-past' : '');
-      return '<button type="button" class="' + cls + '" data-rtplstep="' + i + '" aria-label="' + esc((i + 1) + '번째 ' + rt.text + ' — 이 단계로 이동') + '">' +
-        '<span class="rtp-dot">' + (done ? '✓' : (i + 1)) + '</span>' +
-        rtDotHTML(rtColor(rt), 'rtp-cdot') +
-        '<span class="rtp-stt">' + esc(rt.text) + '</span>' +
-        '<span class="rtp-stm">' + esc(rtTime(rt) || '') + '</span>' +
-      '</button>';
+      const other = routineDays(rt).indexOf(dow) < 0;
+      return '<button type="button" class="rth-row' + (done ? ' is-done' : '') + (other ? ' is-otherday' : '') + '"' +
+          ' data-rtck="' + esc(rt.id) + '" data-rtdate="' + esc(today) + '" aria-pressed="' + done + '"' +
+          ' aria-label="' + esc(rt.text) + ' — ' + (done ? '완료 취소' : '완료 표시') + '">' +
+          rtDotHTML(rtColor(rt), 'rth-dot') +
+          '<span class="rth-t">' + esc(rt.text) + '</span>' +
+          (other ? '<span class="rth-day">' + esc(routineLabel(routineDays(rt), '')) + '</span>' : '') +
+          '<span class="rth-ck" aria-hidden="true">' + checkSVG() + '</span>' +
+        '</button>';
     }).join('');
-    return (
-      '<div class="rtp-steps">' + steps + '</div>' +
-      '<div class="rtp-now">' +
-        '<span class="rtp-k">' + (rtPlayerIndex + 1) + ' / ' + total + '</span>' +
-        '<h3>' + rtDotHTML(rtColor(cur), 'rtp-cdot is-big') + esc(cur.text) + '</h3>' +
-        (next ? '<p class="rtp-next">다음 · ' + rtDotHTML(rtColor(next), 'rtp-cdot') + esc(next.text) + '</p>' : '<p class="rtp-next">마지막 단계예요</p>') +
-      '</div>' +
-      '<div class="rtp-foot">' +
-        '<button type="button" class="rtp-small" data-rtplskip>건너뛰기</button>' +
-        '<button type="button" class="rtp-big' + (rtPlayerPlaying ? ' is-going' : '') + '" data-rtplnext aria-label="' + (rtPlayerPlaying ? '이 단계 완료하고 다음으로' : '루틴 시작') + '">' + (rtPlayerPlaying ? '✓' : '▶') + '</button>' +
-        '<button type="button" class="rtp-small" data-rtplclose>취소</button>' +
-      '</div>'
-    );
-  }
-
-  function renderRtPlayer() {
-    const body = $('#rtPlayerBody');
-    if (body) body.innerHTML = rtPlayerHTML();
-    const sub = $('#rtPlayerSub');
-    if (sub) {
-      const total = rtPlayerList().length;
-      const left = routineLeft().length;
-      sub.textContent = total ? total + '개 · ' + left + '개 남음' : '오늘 루틴';
-    }
-  }
-  function openRoutinePlayer() {
-    const sheet = $('#rtPlayer');
-    if (!sheet) return;
-    const list = rtPlayerList();
-    const firstLeft = list.findIndex((rt) => !routineDone(rt.id) && !routineSkipped(rt.id));
-    rtPlayerIndex = firstLeft >= 0 ? firstLeft : (list.length ? list.length : 0);
-    rtPlayerPlaying = false;
-    rtPlayerOpen = true;
-    sheet.hidden = false;
-    document.body.classList.add('sheet-open');
-    renderRtPlayer();
-  }
-  function closeRoutinePlayer() {
-    const sheet = $('#rtPlayer');
-    rtPlayerOpen = false;
-    rtPlayerPlaying = false;
-    if (sheet) sheet.hidden = true;
-    document.body.classList.remove('sheet-open');
-  }
-  function rtPlayerAdvance() {
-    const list = rtPlayerList();
-    const cur = list[rtPlayerIndex];
-    if (!cur) return;
-    if (!rtPlayerPlaying) { rtPlayerPlaying = true; renderRtPlayer(); return; }
-    if (!routineDone(cur.id)) toggleRoutineDone(cur.id);
-    rtPlayerPlaying = false;
-    rtPlayerIndex += 1;
-    renderRtPlayer();
-    renderRoutine();
-  }
-  function rtPlayerSkip() {
-    const list = rtPlayerList();
-    const cur = list[rtPlayerIndex];
-    if (!cur) return;
-    if (!routineSkipped(cur.id)) toggleRoutineSkip(cur.id);
-    rtPlayerPlaying = false;
-    rtPlayerIndex += 1;
-    renderRtPlayer();
-    renderRoutine();
-  }
-
-  function homeRoutineBarHTML() {
-    const today = todayStr();
-    const list = routineTodayList(today);
-    const left = routineLeft(today);
-    if (!list.length) {
-      return '<span class="rtbh-ic" aria-hidden="true">▶</span>' +
-        '<span class="rtbh-tx"><b>오늘 루틴</b><em>아직 오늘 도는 루틴이 없어요</em></span>';
-    }
-    if (!left.length) {
-      const doneN = list.filter((rt) => routineDone(rt.id, today)).length;
-      return '<span class="rtbh-ic is-done" aria-hidden="true">✓</span>' +
-        '<span class="rtbh-tx"><b>오늘 루틴</b><em>' + (doneN === list.length ? '다 마쳤어요! ' : '') + list.length + '개 중 ' + doneN + '개 완료</em></span>' +
-        '<span class="rtbh-go is-done">완료</span>';
-    }
-    const next = left[0];
-    return '<span class="rtbh-ic" aria-hidden="true">▶</span>' +
-      '<span class="rtbh-tx"><b>오늘 루틴</b><em>' + left.length + '개 남음 · 다음 ' + esc(next.text) + '</em></span>' +
-      '<span class="rtbh-go">시작</span>';
+    return head + '<div class="rth-list">' + rows + '</div>';
   }
 
   /* ── 자동화 알림 (켜짐/일시정지 토글 · 요일·시간 편집) ── */
@@ -1623,11 +1437,6 @@
     if (t) t.innerHTML = routineTodayHTML();
     const m = $('#routineMonthBody');
     if (m) m.innerHTML = routineMonthHTML();
-    const bub = $('.roombubble[data-bubble="routine"]');
-    if (bub) {
-      const room = D.rooms.filter((r) => r.id === 'routine')[0];
-      if (room) bub.innerHTML = roomBubbleHTML(room);
-    }
     renderHome();
   }
 
@@ -1673,16 +1482,13 @@
   function partHTML(room, part) {
     const key = room.id + '-' + part.id;
     const meta = (part.meta || []).length
-      ? '<div class="meta">' + part.meta.map((m) => '<span class="mchip">' + esc(m) + '</span>').join('') + '</div>'
+      ? '<p class="meta-line">' + esc(part.meta.join(' · ')) + '</p>'
       : '';
     const link = part.link
       ? '<a class="linkbtn" href="' + esc(part.link.href) + '" target="_blank" rel="noopener">' + esc(part.link.label) + ' ↗</a>'
       : '';
     const goTo = part.goto
       ? '<button type="button" class="linkbtn" data-goto="' + esc(part.goto.tab) + '" data-part="' + esc(part.goto.part) + '">' + esc(part.goto.label) + ' →</button>'
-      : '';
-    const chips = (part.chips || []).length
-      ? '<div class="chips small">' + part.chips.map((c) => '<span class="chip plain">' + esc(c) + '</span>').join('') + '</div>'
       : '';
     let table = '';
     if (part.table) {
@@ -1725,10 +1531,9 @@
           '<span class="icon tone-' + (part.tone || room.tone) + '">' + (part.icon || room.emoji) + '</span>' +
           '<div class="part-title"><h3>' + esc(part.title) + '</h3>' + meta + '</div>' +
         '</header>' +
-        (part.desc ? '<p class="desc">' + esc(part.desc) + '</p>' : '') +
         (link || goTo ? '<div class="linkrow">' + link + goTo + '</div>' : '') +
         shortcutsHTML(part) +
-        chips + table + books + body +
+        table + books + body +
       '</article>'
     );
   }
@@ -1736,11 +1541,9 @@
   function roomHTML(room) {
     return (
       '<div class="backrow"><button type="button" class="backbtn" data-goto="office">← 홈</button><span class="backtitle">' + esc(room.name) + '</span></div>' +
-      '<div class="bubble roombubble" data-bubble="' + room.id + '">' + roomBubbleHTML(room) + '</div>' +
       '<div class="roomhead">' +
         '<span class="ricon tone-' + room.tone + '">' + room.emoji + '</span>' +
-        '<div class="rtext"><h2>' + esc(room.name) + '</h2><p>' + esc(room.sub) + '</p></div>' +
-        '<span class="head-hint">' + room.parts.length + '개 파트</span>' +
+        '<div class="rtext"><h2>' + esc(room.name) + '</h2></div>' +
       '</div>' +
       room.parts.map((p) => partHTML(room, p)).join('')
     );
@@ -1970,18 +1773,8 @@
       return;
     }
 
-    if (e.target.closest('[data-rtplayer]')) { openRoutinePlayer(); return; }
-    if (e.target.closest('[data-rtplclose]')) { closeRoutinePlayer(); return; }
-    if (e.target.id === 'rtPlayer') { closeRoutinePlayer(); return; }
-    if (e.target.closest('[data-rtplnext]')) { rtPlayerAdvance(); return; }
-    if (e.target.closest('[data-rtplskip]')) { rtPlayerSkip(); return; }
-    const rtStep = e.target.closest('[data-rtplstep]');
-    if (rtStep) {
-      rtPlayerIndex = Number(rtStep.dataset.rtplstep) || 0;
-      rtPlayerPlaying = false;
-      renderRtPlayer();
-      return;
-    }
+    /* 홈 '오늘 루틴' 카드의 + → 루틴 관리 화면 */
+    if (e.target.closest('[data-rtmanage]')) { navigate('routine'); return; }
     const rtIs = e.target.closest('[data-rtitemskip]');
     if (rtIs) {
       toggleRoutineSkip(rtIs.dataset.rtitemskip);
@@ -1996,12 +1789,6 @@
         const inp = w.querySelector('input[name="text"]');
         if (inp && !w.hidden) inp.focus();
       }
-      return;
-    }
-    const rtAll = e.target.closest('[data-rtall]');
-    if (rtAll) {
-      routineShowAll = !routineShowAll;
-      renderRoutine();
       return;
     }
     const rtCol = e.target.closest('[data-rtcol]');
@@ -2344,7 +2131,6 @@
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (rtDrag) { endRtDrag(true); return; }
-    if (rtPlayerOpen) { closeRoutinePlayer(); return; }
     if (roomDrag) { endRoomDrag(false); return; }
     if (roomEditing) { roomEditing = false; renderHome(); }
   });
@@ -2482,9 +2268,6 @@
       form.querySelector('[name="time"]').value = '';
       rtDraftColor = '';
       routineDate = todayStr();
-      /* 오늘 안 도는 요일로 넣었으면 전체 보기로 바꿔서 바로 보여 준다 */
-      const dow = new Date(d2t(todayStr())).getDay();
-      if (days.indexOf(dow) < 0) routineShowAll = true;
       renderRoutine();
       renderSched();
       /* 추가 폼은 계속 열어 둔다 — 몇 개든 이어서 넣을 수 있게 */
@@ -2676,11 +2459,23 @@
     write(MIG_KEY, true);
   }
 
+  /* 날짜가 바뀌면 오늘 체크는 저절로 비워진다 — 화면도 새 날짜로 다시 그린다 */
+  let renderedDay = todayStr();
+  function checkDayChange() {
+    const d = todayStr();
+    if (d === renderedDay) return;
+    renderedDay = d;
+    renderHome();
+    renderSched();
+    renderRoutine();
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDayChange(); });
+  window.addEventListener('focus', checkDayChange);
+
   /* ── 시작 ── */
   function init() {
     migrate();
     syncSeedRoutines();
-    syncRoutineMeta();
     syncRoutineColors();
     const d = new Date();
     const live = $('#liveDate');

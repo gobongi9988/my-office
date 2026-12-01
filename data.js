@@ -40,9 +40,7 @@ window.OFFICE = {
     {
       id: 'rt-morning',
       text: 'IP·라이선스 모닝 패키지 + 브랜드·테크 브리핑',
-      emoji: '📘',
       color: '#4F7CF7',
-      mins: 15,
       when: '월·수·금 08:30',
       slot: 'morning',
       days: [1, 3, 5],
@@ -51,9 +49,7 @@ window.OFFICE = {
     {
       id: 'rt-blogexp',
       text: '노원구 미달 블로그 체험단 확인·신청',
-      emoji: '📝',
       color: '#9B6BFF',
-      mins: 10,
       when: '매일 09:00',
       slot: 'morning',
       days: [0, 1, 2, 3, 4, 5, 6],
@@ -63,9 +59,7 @@ window.OFFICE = {
     {
       id: 'rt-pay',
       text: '네이버페이 클릭적립',
-      emoji: '🍀',
       color: '#22A861',
-      mins: 3,
       when: '매일 10:00',
       slot: 'day',
       days: [0, 1, 2, 3, 4, 5, 6],
@@ -75,9 +69,7 @@ window.OFFICE = {
     {
       id: 'rt-saesonyeon',
       text: '새소년 새 소식 확인',
-      emoji: '🎸',
       color: '#F6C641',
-      mins: 3,
       when: '매주 월 12:00',
       slot: 'day',
       days: [1],
@@ -119,10 +111,6 @@ window.OFFICE = {
       sub: 'IP · 영어',
       tone: 'blue',
       map: { at: [20, 20], note: 'IP 234장 · 영어 노트' },
-      bubble: [
-        'IP 수첩 44주제·234장까지 쌓였어요.',
-        '영어 표현도 여기 같이 모아둘게요.'
-      ],
       parts: [
         {
           id: 'ipnote',
@@ -161,11 +149,6 @@ window.OFFICE = {
       sub: '블로그 · 쇼츠',
       tone: 'purple',
       map: { at: [31, 57], note: '쇼츠 2편 · 블로그 체험단' },
-      bubble: [
-        '쇼츠 2편 오피스텔 썰 대본 완료 — 다음은 녹음·편집이에요.',
-        '블로그는 상태 칩 눌러서 바로 옮기면 돼요.',
-        '체험단은 여행·숙박·체험과 배송형 상품부터, 노원구 → 강북·강남권 순으로 봐요.',
-      ],
       parts: [
         {
           id: 'blog',
@@ -234,10 +217,6 @@ window.OFFICE = {
       sub: '주기 · 몸풀기 · 관리',
       tone: 'green',
       map: { at: [80, 62], note: '생리·컨디션 케어' },
-      bubble: [
-        '생리 예정일·컨디션은 여기서 확인!',
-        '시동 앱 몸풀기·페이스요가도 바로 열 수 있어요.'
-      ],
       parts: [
         {
           id: 'cycle',
@@ -284,10 +263,6 @@ window.OFFICE = {
       sub: '감사 · 기도 · 독서',
       tone: 'amber',
       map: { at: [73, 23], note: '관심도서 21권' },
-      bubble: [
-        '관심도서 21권 모아뒀어요.',
-        '오늘의 감사·기도 메모도 편하게 적어두세요.'
-      ],
       parts: [
         {
           id: 'prayer',
@@ -330,21 +305,15 @@ window.OFFICE = {
       id: 'routine',
       emoji: '⏰',
       name: '루틴',
-      sub: '오늘 · 이번 달 · 자동화 알림',
+      sub: '추가 · 순서 · 달력 · 알림',
       tone: 'blue',
       map: { at: [50, 88], note: '오늘 루틴 체크' },
-      bubble: [
-        '오늘 루틴은 여기서 바로 체크하면 돼요.',
-        '일정 탭의 반복 루틴과 같은 목록이에요.'
-      ],
       parts: [
         {
           id: 'today',
           icon: '⏰',
           tone: 'amber',
-          title: '오늘 루틴',
-          meta: ['아침 · 낮 · 저녁', '색 동그라미 · 개수 제한 없음'],
-          desc: '오늘 도는 루틴만 순서대로. 루틴마다 색 동그라미로 구분되고, 몇 개든 이어서 추가할 수 있어요.',
+          title: '루틴 관리',
           routineToday: true
         },
         {
@@ -352,17 +321,13 @@ window.OFFICE = {
           icon: '🗓️',
           tone: 'green',
           title: '이번 달 루틴 달력',
-          meta: ['월별 요약', '완료한 루틴 색 동그라미'],
-          desc: '루틴을 마친 날에 그 루틴 색깔 동그라미가 붙어요. 어떤 루틴을 했는지 색으로 바로 보여요.',
           routineMonth: true
         },
         {
           id: 'auto',
           icon: '🔔',
           tone: 'amber',
-          title: '자동화 알림 현황',
-          meta: ['알림 10개', '토글 · 요일·시간 편집'],
-          desc: '토글로 바로 켜고 끄고, 편집에서 요일·시간을 바꿔요. 바꾼 설정은 복사해서 고봉이에게 보내면 반영돼요.',
+          title: '자동화 알림',
           automation: true
         }
       ]
