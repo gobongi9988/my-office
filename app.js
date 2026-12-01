@@ -321,7 +321,7 @@
         const done = rt.filter((x) => routineDone(x.id)).length;
         texts = [
           rt.length ? '오늘 루틴 ' + rt.length + '개 · ' + done + '개 완료' : '오늘 도는 루틴은 없어요',
-          '이번 주 흐름 · 자동화 알림'
+          '이번 달 달력 · 자동화 알림'
         ];
       }
       const lines = texts.map((t, idx) =>
@@ -1368,7 +1368,7 @@
     const body = part.cycle
       ? '<div id="cycleBody">' + cycleHTML() + '</div>'
       : (part.routineToday
-        ? '<div id="routineTodayBody">' + routineTodayHTML() + '</div>' + routineFormHTML()
+        ? '<div id="routineTodayBody">' + routineTodayHTML() + '</div>'
         : (part.routineMonth
           ? '<div id="routineMonthBody">' + routineMonthHTML() + '</div>'
           : (part.automation
