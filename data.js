@@ -297,7 +297,7 @@ window.OFFICE = {
       name: '루틴',
       sub: '추가 · 순서 · 달력 · 알림',
       tone: 'blue',
-      map: { at: [50, 88], note: '오늘 루틴 체크' },
+      map: { at: [50, 88], note: '일일 루틴 체크' },
       parts: [
         {
           id: 'today',

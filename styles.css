@@ -1504,7 +1504,7 @@ body.sheet-open { overflow: hidden; }
   font: inherit; font-size: 12.5px; font-weight: 800;
 }
 
-/* ── 홈 '오늘 루틴' 카드 편집 → 저장 반영 표시 ── */
+/* ── 홈 '일일 루틴' 카드 편집 → 저장 반영 표시 ── */
 .rth-row.is-flash { background: #FFF7DC; border-radius: 12px; transition: background .4s ease; }
 
 /* ── 홈 방 카드 순서 편집 ── */
@@ -1622,7 +1622,7 @@ body.is-room-dragging, body.is-room-dragging * { cursor: grabbing !important; }
   .rname { font-size: 13px; }
 }
 
-/* ── 홈 상단 '오늘 루틴' 카드 ── */
+/* ── 홈 상단 '일일 루틴' 카드 ── */
 .rthome {
   margin-top: 12px;
   padding: 12px 14px 6px;
@@ -1667,7 +1667,7 @@ body.is-room-dragging, body.is-room-dragging * { cursor: grabbing !important; }
 .rth-row.is-otherday .rth-t { color: #7C7566; }
 .rth-row:active { background: #FCFAF4; border-radius: 12px; }
 
-/* ── 오늘 루틴 리스트 (루티너리 스타일) ── */
+/* ── 일일 루틴 리스트 (루티너리 스타일) ── */
 .rtlhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 4px 16px 9px; }
 .rtlsum { font-size: 12px; font-weight: 700; color: #8C8577; }
 .rtlsum b { font-size: 13.5px; font-weight: 800; color: #2E9E6B; }

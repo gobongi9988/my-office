@@ -273,7 +273,7 @@
 
   /* ── 방 카드 순서 (아이폰 위젯처럼 직접 바꾸기) ── */
   const ORDER_KEY = 'roomOrder';
-  /* 홈 방 그리드에 보이는 방 — 루틴은 홈 상단 '오늘 루틴' 카드가 맡고 방 카드에서는 뺀다 */
+  /* 홈 방 그리드에 보이는 방 — 루틴은 홈 상단 '일일 루틴' 카드가 맡고 방 카드에서는 뺀다 */
   const HOME_ROOM_IDS = ['study', 'sns', 'health', 'faith'];
   const DEFAULT_ROOM_ORDER = ['study', 'sns', 'health', 'faith'];
   const ORDER_VER = 'roomOrderVer';
@@ -1391,7 +1391,7 @@
     const done = routineDone(rt.id, date);
     return (
       '<div class="row' + (done ? ' is-done' : '') + '">' +
-        '<button type="button" class="ck' + (done ? ' on' : '') + '" data-rtck="' + esc(rt.id) + '" data-rtdate="' + esc(date) + '" aria-pressed="' + done + '" aria-label="오늘 루틴 완료 표시">' + checkSVG() + '</button>' +
+        '<button type="button" class="ck' + (done ? ' on' : '') + '" data-rtck="' + esc(rt.id) + '" data-rtdate="' + esc(date) + '" aria-pressed="' + done + '" aria-label="일일 루틴 완료 표시">' + checkSVG() + '</button>' +
         '<div class="grow">' +
           '<div class="row-top"><span class="row-title">' + esc(rt.text) + '</span>' +
             '<span class="badge tone-' + esc(rt.tone || 'blue') + '">' + esc(rt.when || '매일') + '</span></div>' +
@@ -1402,7 +1402,7 @@
     );
   }
 
-  /* ── 오늘 루틴 — 색 동그라미·체크·끌어서 순서 ── */
+  /* ── 일일 루틴 — 색 동그라미·체크·끌어서 순서 ── */
   function routineSkipped(id, date) {
     const d = date || todayStr();
     return (read('routineSkip', []) || []).some((x) => x && x.id === id && x.d === d);
@@ -1507,13 +1507,13 @@
     );
   }
 
-  /* ── 홈 상단 '오늘 루틴' 카드 — 등록된 루틴을 한눈에, 그 자리에서 체크 · + 로 관리 ── */
+  /* ── 홈 상단 '일일 루틴' 카드 — 등록된 루틴을 한눈에, 그 자리에서 체크 · + 로 관리 ── */
   function homeRoutineHTML() {
     const today = todayStr();
     const dow = new Date(d2t(today)).getDay();
     const all = loadSchedule('routine');
     const head = '<div class="rth-head">' +
-        '<h3>오늘 루틴</h3>' +
+        '<h3>일일 루틴</h3>' +
         '<button type="button" class="rth-plus" data-rtmanage aria-label="루틴 관리 — 추가·삭제·순서·달력·알림">+</button>' +
       '</div>';
     if (!all.length) return head;
@@ -2350,7 +2350,7 @@
       return;
     }
 
-    /* 홈 '오늘 루틴' 카드의 + → 루틴 관리 화면 */
+    /* 홈 '일일 루틴' 카드의 + → 루틴 관리 화면 */
     if (e.target.closest('[data-rtmanage]')) { navigate('routine'); return; }
 
     /* 저장된 루틴 편집 시트 — 이름 · 요일 · 색깔 */
