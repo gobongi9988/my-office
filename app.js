@@ -21,6 +21,12 @@
   function write(key, value) {
     try { localStorage.setItem(NS + key, JSON.stringify(value)); } catch (e) {}
   }
+  function readRaw(key, fallback) {
+    try {
+      const raw = localStorage.getItem(NS + key);
+      return raw == null ? fallback : JSON.parse(raw);
+    } catch (e) { return fallback; }
+  }
 
   const LISTS = {};   // 목록 정의
   const STATUS = {};  // 상태 목록 정의
@@ -223,7 +229,7 @@
     sns: { badge: '2편', lines: ['블로그 · 유튜브 쇼츠', '쇼츠 2편 대본 완료'] },
     health: { badge: '', lines: ['생리 케어 · 몸풀기 · 관리', '오늘 {{day}}요일 컨디션 체크'] },
     faith: { badge: '21권', lines: ['감사·기도 · 관심도서 21권', '요즘은 철학·에세이'] },
-    routine: { badge: '', lines: ['오늘 루틴 · 이번 주 흐름', '자동화 알림 9개 현황'] }
+    routine: { badge: '', lines: ['오늘 루틴 · 이번 달 달력', '자동화 알림 10개 현황'] }
   };
 
   function heroBubbleHTML() {
@@ -250,6 +256,7 @@
   const DEFAULT_ROOM_ORDER = ['routine', 'study', 'sns', 'health', 'faith'];
   /* 예전 기본값(루틴이 맨 아래) — 저장된 순서가 이 값이면 새 기본값으로 바꿔 준다 */
   const LEGACY_ROOM_ORDER = ['study', 'sns', 'health', 'faith', 'routine'];
+  const ORDER_VER = 'roomOrderVer';
   let roomEditing = false;
   let wiggleTimer = null;
 
@@ -259,10 +266,19 @@
     const base = DEFAULT_ROOM_ORDER.filter((id) => ids.indexOf(id) !== -1)
       .concat(ids.filter((id) => DEFAULT_ROOM_ORDER.indexOf(id) === -1));
     let saved = read(ORDER_KEY, null);
-    if (!Array.isArray(saved) || !saved.length) return base;
-    if (saved.length === LEGACY_ROOM_ORDER.length && saved.every((id, i) => id === LEGACY_ROOM_ORDER[i])) return base;
+    if (!Array.isArray(saved) || !saved.length) { write(ORDER_VER, 2); return base; }
+    if (saved.length === LEGACY_ROOM_ORDER.length && saved.every((id, i) => id === LEGACY_ROOM_ORDER[i])) {
+      write(ORDER_VER, 2);
+      return base;
+    }
     const out = saved.filter((id, i) => ids.indexOf(id) !== -1 && saved.indexOf(id) === i);
     base.forEach((id) => { if (out.indexOf(id) === -1) out.push(id); });
+    /* 한 번만 — 예전 버전에서 루틴이 맨 위로 안 올라가던 순서는 루틴을 1번으로 올려 준다 */
+    if (readRaw(ORDER_VER, 0) !== 2) {
+      const ri = out.indexOf('routine');
+      if (ri > 0) { out.splice(ri, 1); out.unshift('routine'); saveRoomOrder(out); }
+      write(ORDER_VER, 2);
+    }
     return out;
   }
 
@@ -946,6 +962,23 @@
     else label = [1, 2, 3, 4, 5, 6, 0].filter((x) => d.indexOf(x) >= 0).map((x) => DAY_LABEL[x]).join('·');
     return label + (time ? ' ' + time : '');
   }
+  /* 예전에 저장된 루틴 항목에도 이모지·소요시간을 한 번 채워 준다 */
+  function syncRoutineMeta() {
+    const all = loadSchedule('routine');
+    let changed = false;
+    const out = all.map((it) => {
+      const seed = (D.routines || []).filter((d) => d.id === it.id)[0];
+      if (!seed) return it;
+      const patch = {};
+      if (!it.emoji && seed.emoji) patch.emoji = seed.emoji;
+      if (!it.mins && seed.mins) patch.mins = seed.mins;
+      if (!Object.keys(patch).length) return it;
+      changed = true;
+      return Object.assign({}, it, patch);
+    });
+    if (changed) write('routine', out);
+  }
+
   function routineLog() { return read('routineLog', []) || []; }
   function routineDone(id, date) {
     const d = date || todayStr();
@@ -1258,6 +1291,11 @@
     if (t) t.innerHTML = routineTodayHTML();
     const m = $('#routineMonthBody');
     if (m) m.innerHTML = routineMonthHTML();
+    const bub = $('.roombubble[data-bubble="routine"]');
+    if (bub) {
+      const room = D.rooms.filter((r) => r.id === 'routine')[0];
+      if (room) bub.innerHTML = roomBubbleHTML(room);
+    }
     renderHome();
   }
 
@@ -2217,6 +2255,7 @@
   function init() {
     migrate();
     syncSeedRoutines();
+    syncRoutineMeta();
     const d = new Date();
     const live = $('#liveDate');
     if (live) live.textContent = String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');

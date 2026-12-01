@@ -1568,3 +1568,6 @@ body.is-rt-dragging, body.is-rt-dragging * { cursor: grabbing !important; }
   .rtshead { padding: 18px 22px 14px; }
   .rtsbody { padding: 16px 22px 20px; }
 }
+
+/* 루틴 추가 폼은 + 를 눌렀을 때만 */
+.rtaddwrap[hidden] { display: none; }

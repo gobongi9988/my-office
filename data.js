@@ -326,7 +326,7 @@ window.OFFICE = {
       id: 'routine',
       emoji: '⏰',
       name: '루틴',
-      sub: '오늘 · 이번 주 · 자동화 알림',
+      sub: '오늘 · 이번 달 · 자동화 알림',
       tone: 'blue',
       map: { at: [50, 88], note: '오늘 루틴 체크' },
       bubble: [
