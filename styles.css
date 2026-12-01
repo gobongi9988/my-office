@@ -261,6 +261,7 @@ body {
 .badge.tone-blue { background: #EAF1FE; color: #2F6FD0; }
 .badge.tone-amber { background: #FFF2D8; color: #AC7613; }
 .badge.tone-pink { background: #FDECF2; color: #BF4E78; }
+.badge.tone-yellow { background: #FBF0B8; color: #8A6A12; }
 .badge.faded { opacity: .55; }
 
 /* 체크 · 삭제 */
@@ -746,6 +747,10 @@ table.diet tbody tr:last-child th, table.diet tbody tr:last-child td { border-bo
 /* 자동으로 들어간 일정 행 */
 .sched-auto { padding-left: 16px; }
 .sched-auto .autoicon { flex: none; width: 22px; margin-top: 1px; text-align: center; font-size: 13px; }
+.cycdot { display: inline-block; width: 9px; height: 9px; margin-top: 4px; border-radius: 50%; }
+.cycdot.pink { background: #E289A5; }
+.cycdot.yellow { background: #E5BB37; }
+.row-title.row-ovu { color: #8A6A12; }
 
 /* 날짜 입력 */
 .add input[type="date"] {
@@ -883,13 +888,24 @@ body { min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 22px;
-  padding: 14px 2px;
+  padding: 7px 2px;
   box-shadow: 0 16px 32px -30px rgba(60, 45, 10, .8);
 }
-.sitem { position: relative; text-align: center; }
-.sitem + .sitem::before {
-  content: ""; position: absolute; left: 0; top: 3px; bottom: 3px; width: 1px; background: #F1E9DA;
+.sitem {
+  position: relative; display: block; width: 100%;
+  padding: 8px 3px 7px; border: 0; border-radius: 16px;
+  background: none; color: inherit; font: inherit; text-align: center;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background .16s ease, transform .12s ease;
 }
+.sitem:hover { background: #FFFAEE; }
+.sitem:active { background: #FBF0D6; transform: scale(.965); }
+.sitem:focus-visible { outline: 2px solid #E3BE55; outline-offset: -3px; }
+.sitem + .sitem::before {
+  content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 1px; background: #F1E9DA;
+  transition: opacity .16s ease;
+}
+.sitem:hover::before, .sitem:hover + .sitem::before { opacity: 0; }
 .sitem b { display: block; font-size: 17px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
 .sitem span { display: block; margin-top: 3px; font-size: 10.5px; font-weight: 650; color: #9A9284; letter-spacing: -0.01em; }
 .t-green { color: #2E9E6B; }
@@ -1022,6 +1038,8 @@ body { min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom
 .calb.tone-blue { background: #EAF1FE; color: #2F6FD0; }
 .calb.tone-amber { background: #FFF2D8; color: #AC7613; }
 .calb.tone-pink { background: #FDECF2; color: #BF4E78; }
+.calb.tone-yellow { background: #FBF0B8; color: #8A6A12; }
+.calb.is-emoji { padding: 0; font-size: 13px; line-height: 15px; letter-spacing: 0; text-align: center; }
 .calb.is-done { background: #F2F2F1; color: #A9AEB6; text-decoration: line-through; text-decoration-thickness: 1px; }
 .calmore { padding-right: 1px; font-size: 7.5px; font-weight: 800; line-height: 1; color: #A2947C; text-align: right; }
 

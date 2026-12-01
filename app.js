@@ -237,15 +237,20 @@
       '<p>오늘 일정 <b class="hl-green">' + s.today + '건</b>, TO-DO <b class="hl-orange">' + s.todo + '건</b> 남았어요!</p>';
   }
 
+  /* 3칸 요약 — 각 칸을 누르면 그 탭·카드로 바로 간다 */
   function stripHTML() {
     const s = homeStats();
     const items = [
-      { n: s.up + '건', l: '남은 일정', cls: 't-blue' },
-      { n: s.todo + '건', l: 'TO-DO', cls: 't-orange' },
-      { n: s.cycle, l: '그날 예정', cls: 't-pink' }
+      { n: s.up + '건', l: '남은 일정', cls: 't-blue', goto: 'schedule', part: '', tip: '일정 탭 열기' },
+      { n: s.todo + '건', l: 'TO-DO', cls: 't-orange', goto: 'todo', part: '', tip: 'TO-DO 탭 열기' },
+      { n: s.cycle, l: '그날 예정', cls: 't-pink', goto: 'health', part: 'health-cycle', tip: '건강·미용 생리·컨디션 케어 열기' }
     ];
     return items.map((i) =>
-      '<div class="sitem"><b class="' + i.cls + '">' + esc(String(i.n)) + '</b><span>' + esc(i.l) + '</span></div>'
+      '<button type="button" class="sitem" data-goto="' + esc(i.goto) + '"' +
+        (i.part ? ' data-part="' + esc(i.part) + '"' : '') +
+        ' aria-label="' + esc(i.l + ' ' + i.n + ' — ' + i.tip) + '">' +
+        '<b class="' + i.cls + '">' + esc(String(i.n)) + '</b><span>' + esc(i.l) + '</span>' +
+      '</button>'
     ).join('');
   }
 
@@ -740,7 +745,7 @@
 
     const toggleBlock =
       '<label class="cyc-toggle"><input type="checkbox" data-cycsched' + (checked ? ' checked' : '') + '>' +
-        '<span>오피스 일정·루틴에 그날·황금기 함께 보기</span></label>';
+        '<span>오피스 일정·루틴에 그날·배란일 함께 보기</span></label>';
 
     if (s.empty) {
       return (
@@ -799,24 +804,37 @@
     renderHome();
   }
 
-  /* 오피스 일정·루틴에 함께 보이는 그날·황금기 예정 */
+  /* 오피스 일정·루틴에 함께 보이는 그날(핑크)·배란일(노랑) 예정 */
+  function cycleAutoItems(s) {
+    /* 지난 배란일은 건너뛰고 다가오는 배란일을 보여준다 */
+    let ovu = s.ovulation;
+    if (diffDays(todayStr(), ovu) < 0) ovu = addDays(ovu, s.len);
+    return [
+      { label: '그날 예정', date: s.nextStart, tone: 'pink', icon: '🌸' },
+      { label: '배란일', date: ovu, tone: 'yellow', icon: '' }
+    ];
+  }
+
+  /* 자동 행 한 줄 — 그날은 핑크, 배란일은 노랑 */
+  function cycleRowHTML(it, date, metaText) {
+    const tone = it.tone === 'yellow' ? 'yellow' : 'pink';
+    const icon = it.icon
+      ? '<span class="autoicon" aria-hidden="true">' + it.icon + '</span>'
+      : '<span class="autoicon" aria-hidden="true"><i class="cycdot ' + tone + '"></i></span>';
+    return '<div class="row sched-auto">' +
+      icon +
+      '<div class="grow">' +
+        '<div class="row-top"><span class="row-title' + (tone === 'yellow' ? ' row-ovu' : '') + '">' + esc(it.label || it.full) + '</span>' +
+          '<span class="badge tone-' + tone + '">' + esc(ddayText(date)) + '</span></div>' +
+        '<div class="row-meta">' + esc(niceDate(date)) + ' ' + esc(metaText) + '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
   function cycleSchedRows() {
     const s = cycleState();
     if (s.empty || s.futureOnly || s.c.showInSchedule === false) return '';
-    const rows = [
-      { label: '그날 예정', date: s.nextStart },
-      { label: '황금기', date: s.ovulation }
-    ];
-    return rows.map((r) =>
-      '<div class="row sched-auto">' +
-        '<span class="autoicon" aria-hidden="true">🌸</span>' +
-        '<div class="grow">' +
-          '<div class="row-top"><span class="row-title">' + esc(r.label) + '</span>' +
-            '<span class="badge tone-pink">' + esc(ddayText(r.date)) + '</span></div>' +
-          '<div class="row-meta">' + esc(niceDate(r.date)) + ' 예상 · 자동</div>' +
-        '</div>' +
-      '</div>'
-    ).join('');
+    return cycleAutoItems(s).map((r) => cycleRowHTML(r, r.date, '예상 · 자동')).join('');
   }
 
   function schedRow(it, kind) {
@@ -895,12 +913,15 @@
   let schedCalMonth = monthKeyOf(new Date());
   let schedCalSel = todayStr();
 
-  /* 그날 기록 · 그날 예정 · 황금기 — 날짜 칸에 글자로 올린다 */
+  /* 그날 기록 · 그날 예정 · 배란일 — 날짜 칸에는 🌸 / 배란일만 올린다 */
   function cycleCalMap() {
     const out = {};
-    const put = (date, text, full, auto) => {
+    const put = (date, key, label, tone, icon, auto) => {
       if (!date) return;
-      (out[date] = out[date] || []).push({ id: 'cyc-' + date + '-' + text, kind: 'cycle', text: text, full: full, tone: 'pink', done: false, auto: !!auto });
+      (out[date] = out[date] || []).push({
+        id: 'cyc-' + date + '-' + key, kind: 'cycle',
+        text: icon || label, full: label, tone: tone, icon: icon, done: false, auto: !!auto
+      });
     };
     const s = cycleState();
     if (s.empty) return out;
@@ -909,19 +930,19 @@
       const end = (p.end && diffDays(p.start, p.end) >= 0) ? p.end : p.start;
       let d = p.start;
       let guard = 0;
-      while (guard++ < 15 && diffDays(d, end) >= 0) { put(d, '그날', '그날'); d = addDays(d, 1); }
+      while (guard++ < 15 && diffDays(d, end) >= 0) { put(d, 'geunal-' + guard, '그날', 'pink', '🌸', false); d = addDays(d, 1); }
     });
     if (s.futureOnly || s.c.showInSchedule === false) return out;
     let start = s.nextStart;
     for (let i = 0; i < 12; i++) {
-      put(start, '그날 예정', '그날 예정', true);
-      put(addDays(start, -14), '황금기', '황금기', true);
+      put(start, 'next-' + i, '그날 예정', 'pink', '🌸', true);
+      put(addDays(start, -14), 'ovu-' + i, '배란일', 'yellow', '', true);
       start = addDays(start, s.len);
     }
     return out;
   }
 
-  /* 날짜별 일정 — 날짜가 있는 일정 + 그날·황금기 예정 */
+  /* 날짜별 일정 — 날짜가 있는 일정 + 그날·배란일 예정 */
   function schedCalEvents() {
     const map = {};
     const add = (date, item) => {
@@ -963,7 +984,7 @@
       const aria = m + '월 ' + day + '일 ' + WD[new Date(y, m - 1, day).getDay()] + '요일 — ' + (lbtxt || '일정 없음');
       cells += '<button type="button" class="' + cls + '" data-caldate="' + ds + '" aria-pressed="' + (ds === schedCalSel) + '" aria-label="' + esc(aria) + '">' +
         '<b>' + day + '</b>' +
-        shown.map((it) => '<span class="calb tone-' + esc(it.tone) + (it.done ? ' is-done' : '') + '">' + esc(it.text) + '</span>').join('') +
+        shown.map((it) => '<span class="calb tone-' + esc(it.tone) + (it.done ? ' is-done' : '') + (it.kind === 'cycle' && it.icon ? ' is-emoji' : '') + '">' + esc(it.text) + '</span>').join('') +
         (more > 0 ? '<span class="calmore">+' + more + '</span>' : '') +
       '</button>';
     }
@@ -980,14 +1001,7 @@
     const cyc = (map[d] || []).filter((it) => it.kind === 'cycle');
     let rows = '';
     cyc.forEach((it) => {
-      rows += '<div class="row sched-auto">' +
-        '<span class="autoicon" aria-hidden="true">🌸</span>' +
-        '<div class="grow">' +
-          '<div class="row-top"><span class="row-title">' + esc(it.full) + '</span>' +
-            '<span class="badge tone-pink">' + esc(ddayText(d)) + '</span></div>' +
-          '<div class="row-meta">' + esc(niceDate(d)) + (it.auto ? ' · 자동' : ' · 기록') + '</div>' +
-        '</div>' +
-      '</div>';
+      rows += cycleRowHTML(it, d, it.auto ? '예상 · 자동' : '· 기록');
     });
     evs.forEach((it) => { rows += schedRow(it, 'schedule'); });
     rts.forEach((rt) => {
