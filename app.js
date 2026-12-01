@@ -762,7 +762,7 @@
 
     const toggleBlock =
       '<label class="cyc-toggle"><input type="checkbox" data-cycsched' + (checked ? ' checked' : '') + '>' +
-        '<span>오피스 일정·루틴에 그날·배란일 함께 보기</span></label>';
+        '<span>일정 달력과 날짜 상세에 그날·배란일 표시</span></label>';
 
     if (s.empty) {
       return (
@@ -821,7 +821,7 @@
     renderHome();
   }
 
-  /* 오피스 일정·루틴에 함께 보이는 그날(핑크)·배란일(노랑) 예정 */
+  /* 일정 달력 칽과 날짜 상세에만 보이는 그날(핑크)·배란일(노랑) 예정 — 다가오는 일정 목록에는 넣지 않는다 */
   function cycleAutoItems(s) {
     /* 지난 배란일은 건너뛰고 다가오는 배란일을 보여준다 */
     let ovu = s.ovulation;
@@ -846,12 +846,6 @@
         '<div class="row-meta">' + esc(niceDate(date)) + ' ' + esc(metaText) + '</div>' +
       '</div>' +
     '</div>';
-  }
-
-  function cycleSchedRows() {
-    const s = cycleState();
-    if (s.empty || s.futureOnly || s.c.showInSchedule === false) return '';
-    return cycleAutoItems(s).map((r) => cycleRowHTML(r, r.date, '예상 · 자동')).join('');
   }
 
   /* 일정 색깔 — 루틴과 같은 8색 팔레트. 달력 칩 배경·글자, 목록 앞 점에 쓴다 */
@@ -911,22 +905,15 @@
       if (!b.date) return -1;
       return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
     });
-    const rts = loadSchedule('routine');
-    const autoRows = cycleSchedRows();
+    /* 다가오는 일정 목록에는 직접 등록한 일정만 — 그날·배란일 자동 행은 달력과 날짜 상세에만, 반복 루틴은 홈 '일일 루틴' 카드가 맡는다 */
     return (
       '<div class="group">' +
-        '<div class="group-head"><span>다가오는 일정</span><span class="gnum">' + (evs.length + (autoRows ? 2 : 0)) + '</span></div>' +
-        autoRows +
-        (evs.length ? evs.map((it) => schedRow(it, 'schedule')).join('') : (autoRows ? '' : '<div class="empty">아직 적어둔 일정이 없어요.</div>')) +
-      '</div>' +
-      '<div class="group">' +
-        '<div class="group-head"><span>반복 루틴</span><span class="gnum">' + rts.length + '</span></div>' +
-        (rts.length ? rts.map((it) => schedRow(it, 'routine')).join('') : '<div class="empty">아직 적어둔 루틴이 없어요.</div>') +
+        '<div class="group-head"><span>다가오는 일정</span><span class="gnum">' + evs.length + '</span></div>' +
+        (evs.length ? evs.map((it) => schedRow(it, 'schedule')).join('') : '<div class="empty">아직 적어둔 일정이 없어요.</div>') +
       '</div>' +
       '<form class="add schedadd" data-addsched>' +
-        '<input name="text" placeholder="새 일정이나 루틴" maxlength="120" autocomplete="off" aria-label="일정 내용">' +
+        '<input name="text" placeholder="새 일정" maxlength="120" autocomplete="off" aria-label="일정 내용">' +
         '<div class="srow">' +
-          '<select name="kind" aria-label="일정 또는 루틴"><option value="event">일정</option><option value="routine">루틴</option></select>' +
           '<input name="date" type="date" value="' + esc(schedCalSel || '') + '" aria-label="날짜">' +
           '<button type="submit">추가</button>' +
         '</div>' +
@@ -1287,7 +1274,7 @@
     renderSched();
   }
 
-  /* ── 루틴 (매일 · 요일 반복 — 일정 탭의 반복 루틴과 같은 목록) ── */
+  /* ── 루틴 (매일 · 요일 반복 — 홈 '일일 루틴' 카드와 같은 목록) ── */
   const DAY_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
   const RT_SLOTS = [
     { id: 'morning', label: '아침' },
@@ -2088,8 +2075,8 @@
         (part.meta || []).forEach((m) => idx.push({ tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · ' + part.title, text: m, kind: '정보' }));
       });
     });
-    loadSchedule('schedule').forEach((it) => idx.push({ tab: 'schedule', part: 'schedCard', where: '일정 · 루틴', text: it.text + ' ' + (it.note || '') + ' ' + (it.when || ''), kind: '일정' }));
-    loadSchedule('routine').forEach((it) => idx.push({ tab: 'schedule', part: 'schedCard', where: '일정 · 루틴', text: it.text + ' ' + (it.note || '') + ' ' + (it.when || ''), kind: '루틴' }));
+    loadSchedule('schedule').forEach((it) => idx.push({ tab: 'schedule', part: 'schedCard', where: '다가오는 일정', text: it.text + ' ' + (it.note || '') + ' ' + (it.when || ''), kind: '일정' }));
+    loadSchedule('routine').forEach((it) => idx.push({ tab: 'office', part: 'rtHomeCard', where: '홈 · 일일 루틴', text: it.text + ' ' + (it.note || '') + ' ' + (it.when || ''), kind: '루틴' }));
 
     // 월별 투두
     try {
@@ -2990,19 +2977,14 @@
     }
     if (form.matches('[data-addsched]')) {
       e.preventDefault();
-      const kind = form.querySelector('[name="kind"]').value;
       const input = form.querySelector('[name="text"]');
       const dateInput = form.querySelector('[name="date"]');
       const text = input.value.trim();
       if (!text) { input.focus(); return; }
-      const arr = loadSchedule(kind);
-      if (kind === 'event') {
-        arr.push({ id: uid(), text: text, date: dateInput.value || '', when: niceDate(dateInput.value) || '날짜 미정', note: '', tone: 'blue', done: false });
-        dateInput.value = '';
-      } else {
-        arr.push({ id: uid(), text: text, when: '직접 추가', note: '', done: false });
-      }
-      write(kind === 'routine' ? 'routine' : 'schedule', arr);
+      const arr = loadSchedule('schedule');
+      arr.push({ id: uid(), text: text, date: dateInput.value || '', when: niceDate(dateInput.value) || '날짜 미정', note: '', tone: 'blue', done: false });
+      dateInput.value = '';
+      write('schedule', arr);
       input.value = '';
       renderSched();
       return;
