@@ -179,8 +179,11 @@ window.OFFICE = {
           tone: 'purple',
           title: '블로그 체험단',
           meta: ['1순위 여행·숙박·체험', '노원구 → 서울 강북·강남권'],
-          desc: '매일 07:45 아침 브리핑에서 신청 < 모집인 미달 블로그 체험단을 3~5개 추려 드려요. 맛집보다 여행·숙박·체험을 먼저 보고, 지역은 노원구가 1순위, 그다음 서울 강북·강남권이에요. 고르신 것만 신청해요.',
-          link: { label: '리픽에서 노원 체험단 보기', href: 'https://www.tryrepick.com/?keyword=%EB%85%B8%EC%9B%90' },
+          desc: '매일 07:45 아침 브리핑에서 신청 < 모집인 미달 블로그 체험단을 3~5개 추려 드려요. 맛집보다 여행·숙박·체험을 먼저 보고, 지역은 노원구가 1순위, 그다음 서울 강북·강남권이에요. 리픽에서 검색창에 “노원”을 치면 지역 공고가 바로 나와요. 고르신 것만 신청해요.',
+          link: { label: '리픽 체험단 통합검색 (검색창에 노원)', href: 'https://www.tryrepick.com/' },
+          shortcuts: [
+            { label: '경쟁 낮은(미달) 공고 찾는 법', href: 'https://www.tryrepick.com/guide/low-competition' }
+          ],
           list: {
             id: 'sns-blogexp',
             placeholder: '신청할 공고, 가보고 싶은 여행·숙박·체험',
