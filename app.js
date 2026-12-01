@@ -1590,6 +1590,21 @@
     }
   });
 
+  /* 시드 루틴의 시간·설명은 데이터가 바뀌면 저장된 목록에도 맞춰 준다 (직접 추가한 루틴은 그대로) */
+  function syncSeedRoutines() {
+    const stored = read('routine', null);
+    if (!Array.isArray(stored)) return;
+    let changed = false;
+    const next = stored.map((it) => {
+      const seed = (D.routines || []).filter((s) => s.id === it.id)[0];
+      if (!seed) return it;
+      const merged = Object.assign({}, it, { text: seed.text, when: seed.when, slot: seed.slot, days: seed.days, note: seed.note, tone: seed.tone });
+      if (JSON.stringify(merged) !== JSON.stringify(it)) changed = true;
+      return merged;
+    });
+    if (changed) write('routine', next);
+  }
+
   /* ── 1회성 데이터 정리 ── */
   const MIG_KEY = 'mig.20261201c';
   function migrate() {
@@ -1619,6 +1634,7 @@
   /* ── 시작 ── */
   function init() {
     migrate();
+    syncSeedRoutines();
     const d = new Date();
     const live = $('#liveDate');
     if (live) live.textContent = String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
