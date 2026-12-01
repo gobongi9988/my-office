@@ -2162,6 +2162,13 @@
 
   /* ── 이벤트 ── */
   document.addEventListener('click', (e) => {
+    /* 상단 헤더(고봉이 아이콘 · 고봉이 집무실) — 어느 탭에서든 홈 첫 화면으로 */
+    if (e.target.closest('#brandHome')) {
+      e.preventDefault();
+      navigate('office');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     /* 방 카드 순서 편집 */
     if (e.target.closest('#roomOrderBtn')) {
       roomEditing = !roomEditing;
