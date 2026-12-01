@@ -258,7 +258,7 @@
   function stripHTML() {
     const s = homeStats();
     const items = [
-      { n: s.main + '건', l: '주요일정', cls: 't-blue', goto: 'schedule', part: '', tip: '오늘부터 한 달 안 일정 — 일정 탭 열기' },
+      { n: s.main + '건', l: '주요일정', cls: 't-blue', goto: 'schedule', part: 'schedCard', tip: '다가오는 한 달 주요일정 목록 펼쳐 보기' },
       { n: s.todo + '건', l: s.todoLabel, cls: 't-orange', goto: 'todo', part: '', tip: s.todoLabel + ' — TO-DO 탭 열기' },
       { n: s.cycle, l: '그날 예정', cls: 't-pink', goto: 'health', part: 'health-cycle', tip: '건강·미용 생리·컨디션 케어 열기' }
     ];
