@@ -1942,7 +1942,9 @@
       const el = document.getElementById(partKey);
       if (el) {
         setTimeout(() => {
-          el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          /* 카드가 화면보다 길면 위쪽부터 보여준다(카드 제목이 잘리지 않게) */
+          const tall = el.getBoundingClientRect().height > window.innerHeight * 0.7;
+          el.scrollIntoView({ block: tall ? 'start' : 'center', behavior: 'smooth' });
           el.classList.add('flash');
           setTimeout(() => el.classList.remove('flash'), 1500);
         }, 40);
