@@ -46,6 +46,15 @@ window.OFFICE = {
       tone: 'blue'
     },
     {
+      id: 'rt-blogexp',
+      text: '📝 노원구 미달 블로그 체험단 확인·신청',
+      when: '매일 07:45',
+      slot: 'morning',
+      days: [0, 1, 2, 3, 4, 5, 6],
+      note: '여행·숙박·체험 1순위 (맛집보다) · 지역 1순위 노원구, 2순위 서울 강북·강남권 — 아침 브리핑에서 미달 공고를 추려 드리면 고른 것만 신청',
+      tone: 'purple'
+    },
+    {
       id: 'rt-pay',
       text: '네이버페이 클릭적립',
       when: '매일 10:00',
@@ -67,6 +76,7 @@ window.OFFICE = {
   /* ── 자동화 알림 현황 (2026-12-01 기준 — 실제 켜고 끄기는 고봉이에게) ── */
   automations: [
     { id: 'auto-morning', icon: '☀️', text: '아침 브리핑', when: '매일 07:45', on: true },
+    { id: 'auto-blogexp', icon: '📝', text: '노원구 미달 블로그 체험단 (아침 브리핑에 포함)', when: '매일 07:45', on: true },
     { id: 'auto-ip', icon: '📘', text: '상표권·IP·라이선스 모닝 패키지', when: '월·수·금 08:30', on: true },
     { id: 'auto-news', icon: '📰', text: '브랜드·트렌드·테크 브리핑', when: '월·수·금 08:30', on: true },
     { id: 'auto-pay', icon: '🍀', text: '네이버페이 클릭적립', when: '매일 10:00', on: true },
@@ -138,10 +148,11 @@ window.OFFICE = {
       name: 'SNS',
       sub: '블로그 · 쇼츠',
       tone: 'purple',
-      map: { at: [31, 57], note: '쇼츠 2편 · 블로그' },
+      map: { at: [31, 57], note: '쇼츠 2편 · 블로그 체험단' },
       bubble: [
         '쇼츠 2편 오피스텔 썰 대본 완료 — 다음은 녹음·편집이에요.',
-        '블로그는 상태 칩 눌러서 바로 옮기면 돼요.'
+        '블로그는 상태 칩 눌러서 바로 옮기면 돼요.',
+        '체험단은 여행·숙박·체험부터, 노원구 → 강북·강남권 순으로 봐요.'
       ],
       parts: [
         {
@@ -159,6 +170,24 @@ window.OFFICE = {
               { text: '겨울 시즌 소싱 정리', status: 0 },
               { text: '상표권 분쟁 사례 메모', status: 1 },
               { text: '위탁판매 시작할 때 확인한 것', status: 2 }
+            ]
+          }
+        },
+        {
+          id: 'blogexp',
+          icon: '🧳',
+          tone: 'purple',
+          title: '블로그 체험단',
+          meta: ['1순위 여행·숙박·체험', '노원구 → 서울 강북·강남권'],
+          desc: '매일 07:45 아침 브리핑에서 신청 < 모집인 미달 블로그 체험단을 3~5개 추려 드려요. 맛집보다 여행·숙박·체험을 먼저 보고, 지역은 노원구가 1순위, 그다음 서울 강북·강남권이에요. 고르신 것만 신청해요.',
+          link: { label: '리픽에서 노원 체험단 보기', href: 'https://www.tryrepick.com/?keyword=%EB%85%B8%EC%9B%90' },
+          list: {
+            id: 'sns-blogexp',
+            placeholder: '신청할 공고, 가보고 싶은 여행·숙박·체험',
+            seed: [
+              { text: '아침 브리핑(07:45)에서 미달 공고 3~5개 받기', done: false },
+              { text: '여행·숙박·체험 먼저 → 노원구, 그다음 서울 강북·강남권', done: false },
+              { text: '고른 것만 신청 → 방문·포스팅 일정 체크', done: false }
             ]
           }
         },
@@ -317,7 +346,7 @@ window.OFFICE = {
           icon: '🔔',
           tone: 'amber',
           title: '자동화 알림 현황',
-          meta: ['알림 9개', '켜짐 · 일시정지'],
+          meta: ['알림 10개', '켜짐 · 일시정지'],
           desc: '고봉이가 지금 챙기고 있는 알림이에요. 끄거나 켜고 싶으면 고봉이에게 말해 주세요.',
           automation: true
         }

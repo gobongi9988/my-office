@@ -1591,7 +1591,7 @@
   });
 
   /* ── 1회성 데이터 정리 ── */
-  const MIG_KEY = 'mig.20261130c';
+  const MIG_KEY = 'mig.20261201c';
   function migrate() {
     let done = null;
     try { done = localStorage.getItem(NS + MIG_KEY); } catch (e) { done = null; }
@@ -1605,6 +1605,13 @@
         const kept = items.filter((it) => !(it && (it.id === 'sch-parenting' || String(it.text || '').indexOf('긍정양육') !== -1)));
         if (kept.length !== items.length) write('schedule', kept);
       }
+    }
+    /* 블로그 체험단 루틴(2026-12-01) — 이미 저장된 루틴 목록에도 한 번 넣어 준다 */
+    let rr = null;
+    try { rr = JSON.parse(localStorage.getItem(NS + 'routine') || 'null'); } catch (e) { rr = null; }
+    if (Array.isArray(rr) && !rr.some((it) => it && it.id === 'rt-blogexp')) {
+      const seed = (D.routines || []).filter((it) => it.id === 'rt-blogexp');
+      if (seed.length) write('routine', rr.concat(seed.map((it) => Object.assign({ id: it.id || uid(), done: false }, clone(it)))));
     }
     write(MIG_KEY, true);
   }
