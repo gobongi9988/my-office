@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=20261201z">
+<link rel="stylesheet" href="styles.css?v=20261201za">
 </head>
 <body>
 <div class="wrap">
@@ -159,13 +159,27 @@
   </div>
 </div>
 
+<!-- 달력 날짜 시트 (날짜 칸 탭 → 바로 일정 추가·확인·편집) -->
+<div class="gsheet" id="calDaySheet" hidden>
+  <div class="gsheet-panel calday-panel" role="dialog" aria-modal="true" aria-labelledby="calDaySheetTitle">
+    <div class="gsheet-head">
+      <div>
+        <h2 id="calDaySheetTitle">날짜</h2>
+        <p id="calDaySheetSub">바로 추가하고 그날 일정·루틴 확인</p>
+      </div>
+      <button type="button" class="gclose" data-caldayclose aria-label="날짜 닫기">✕</button>
+    </div>
+    <div class="gsheet-body caldaysheetbody" id="calDaySheetBody"></div>
+  </div>
+</div>
+
 <nav class="bottomnav" id="bottomnav" aria-label="주요 화면">
   <button type="button" class="bnav is-on" data-goto="office"><span class="nemoji" aria-hidden="true">🏠</span>홈</button>
   <button type="button" class="bnav" data-goto="schedule"><span class="nemoji" aria-hidden="true">📅</span>일정</button>
   <button type="button" class="bnav" data-goto="todo"><span class="ncircle" aria-hidden="true"></span>TO-DO</button>
 </nav>
 
-<script src="data.js?v=20261201z"></script>
-<script src="app.js?v=20261201z"></script>
+<script src="data.js?v=20261201za"></script>
+<script src="app.js?v=20261201za"></script>
 </body>
 </html>

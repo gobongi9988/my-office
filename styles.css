@@ -1055,6 +1055,30 @@ body { min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom
 .calday .row:first-of-type { border-top: none; }
 .calrt { width: 7px; height: 7px; flex: none; margin-top: 7px; border-radius: 50%; background: var(--c, #4F7CF7); }
 .caladd { padding: 10px 16px 13px; }
+.calhint { padding: 0 16px 12px; font-size: 11.5px; font-weight: 700; letter-spacing: -0.01em; color: #A79F8E; }
+
+/* ── 달력 날짜 시트 (날짜 칸 탭 → 바로 추가·확인·편집) ── */
+.calday-panel { max-height: 88vh; }
+.caldaysheetbody { padding-bottom: 10px; }
+.caldayquickwrap { padding: 13px 16px 8px; }
+.caldayquick { padding: 0; border-top: none; }
+.caldayquick .caldayaddbtn {
+  flex: none; height: 40px; padding: 0 18px;
+  border: none; border-radius: 12px;
+  background: #232220; color: #fff;
+  font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer;
+}
+.caldayquick .caldayaddbtn:active { transform: scale(.97); }
+.caldayquick input.caldaywhen { flex: 1 1 100%; height: 36px; font-size: 13px; }
+.caldaycolrow { flex-wrap: wrap; gap: 9px; margin: 9px 0 0; }
+.caldaynote { margin: 7px 0 0; font-size: 12px; font-weight: 800; color: #1E7E4C; }
+.caldaynote.is-warn { color: #C0503C; }
+.caldaylist { margin-top: 6px; border-top: 1px solid var(--line-soft); }
+.caldaylist .gghead { padding-top: 11px; }
+.caldaylist .row { padding-top: 10px; padding-bottom: 10px; }
+.ggdot.is-pink { background: #F06292; }
+.ggdot.is-blue { background: #4F7CF7; }
+.ggnum { font-weight: 800; color: #B9AF9B; }
 @media (min-width: 720px) {
   .calnav { padding: 14px 16px 10px; }
   .calmonth { font-size: 17px; }

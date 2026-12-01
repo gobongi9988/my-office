@@ -934,6 +934,7 @@
       btn.setAttribute('aria-expanded', String(schedAllOpen));
     }
     renderSchedCal();
+    renderCalDaySheet();
   }
 
   /* ── 일정 탭 — 월간 달력 ── */
@@ -1019,21 +1020,62 @@
     return '<div class="calgrid">' + head + cells + '</div>';
   }
 
-  /* 선택한 날 — 그날 일정 + 그 요일 루틴 + 바로 추가 */
-  function schedCalDayHTML(map) {
-    if (!schedCalSel) return '<div class="empty">날짜를 눌러 그날 일정을 봐요.</div>';
-    const d = schedCalSel;
-    const evs = loadSchedule('schedule').filter((it) => it.date === d);
-    const rts = routineTodayList(d);
-    const cyc = (map[d] || []).filter((it) => it.kind === 'cycle');
-    let rows = '';
-    cyc.forEach((it) => {
-      rows += cycleRowHTML(it, d, it.auto ? '예상 · 자동' : '· 기록');
-    });
-    evs.forEach((it) => { rows += schedRow(it, 'schedule'); });
-    rts.forEach((rt) => {
-      const done = routineDone(rt.id, d);
-      rows += '<div class="row' + (done ? ' is-done' : '') + '">' +
+  /* ── 달력 날짜 시트 — 날짜 칸을 누르면 스크롤 없이 바로 열린다 (추가·확인·편집) ── */
+  let calDayOpen = false;
+  let calDayDate = '';
+  let calDayDraft = { text: '', when: '', color: '' };
+  let calDayFlashId = '';
+  let calDayBackTo = '';   /* 시트 안 '편집' 으로 일정 시트를 열었을 때 돌아올 날짜 */
+
+  function calDaySheetEl() { return $('#calDaySheet'); }
+  function calDayNoteHide() {
+    const p = $('#calDayNote');
+    if (p) { p.textContent = ''; p.hidden = true; }
+  }
+  function calDayNoteShow(text, warn) {
+    const p = $('#calDayNote');
+    if (!p) return;
+    p.textContent = text;
+    p.classList.toggle('is-warn', !!warn);
+    p.hidden = false;
+  }
+  /* 바로 추가 — 제목 · 시간(선택) · 8색 팔레트 + 기본 · 추가 */
+  function calDayQuickHTML() {
+    const colBtns = RT_COLORS.map((c, i) =>
+      '<button type="button" class="rtcol' + (c === calDayDraft.color ? ' is-on' : '') + '" data-caldaycol="' + c + '" style="--c:' + c + '" aria-pressed="' + (c === calDayDraft.color) + '" aria-label="' + esc(RT_COLOR_NAMES[i]) + '"></button>'
+    ).join('');
+    return '<div class="caldayquickwrap">' +
+        '<div class="add caldayquick">' +
+          '<input class="caldaytitle" type="text" maxlength="90" autocomplete="off" placeholder="예: 치과 예약" value="' + esc(calDayDraft.text) + '" aria-label="일정 제목">' +
+          '<button type="button" class="caldayaddbtn" data-caldayadd>추가</button>' +
+          '<input class="caldaywhen" type="text" maxlength="40" autocomplete="off" placeholder="시간 (선택) · 14:00" value="' + esc(calDayDraft.when) + '" aria-label="일정 시간 또는 라벨">' +
+        '</div>' +
+        '<div class="rtcolrow is-sheet caldaycolrow" role="group" aria-label="일정 색깔">' + colBtns +
+          '<button type="button" class="schedcolnone' + (calDayDraft.color ? '' : ' is-on') + '" data-caldaycol="" aria-pressed="' + (!calDayDraft.color) + '">기본</button>' +
+        '</div>' +
+        '<p class="caldaynote" id="calDayNote" role="status" hidden></p>' +
+      '</div>';
+  }
+  function calDayEventRowHTML(it) {
+    const done = !!it.done;
+    const when = schedWhenOf(it);
+    const dot = (it.color && SCHED_TONE[it.color])
+      ? '<span class="schedcdot" style="--c:' + esc(it.color) + '" aria-hidden="true"></span>' : '';
+    return '<div class="row' + (done ? ' is-done' : '') + (calDayFlashId === it.id ? ' is-flash' : '') + '">' +
+        '<button type="button" class="ck' + (done ? ' on' : '') + '" data-ck data-key="schedule" data-id="' + esc(it.id) + '" aria-pressed="' + done + '" aria-label="완료 표시">' + checkSVG() + '</button>' +
+        '<div class="grow">' +
+          '<div class="row-top">' + dot + '<span class="row-title">' + esc(it.text) + '</span>' +
+            (when ? '<span class="badge tone-' + esc(it.tone || 'blue') + '">' + esc(when) + '</span>' : '') +
+          '</div>' +
+          (it.note ? '<div class="row-note">' + esc(it.note) + '</div>' : '') +
+        '</div>' +
+        '<button type="button" class="edt" data-schededit="' + esc(it.id) + '" aria-label="일정 편집">편집</button>' +
+        '<button type="button" class="del" data-del data-key="schedule" data-id="' + esc(it.id) + '" aria-label="삭제">✕</button>' +
+      '</div>';
+  }
+  function calDayRoutineRowHTML(rt, d) {
+    const done = routineDone(rt.id, d);
+    return '<div class="row' + (done ? ' is-done' : '') + '">' +
         '<button type="button" class="ck' + (done ? ' on' : '') + '" data-rtck="' + esc(rt.id) + '" data-rtdate="' + esc(d) + '" aria-pressed="' + done + '" aria-label="루틴 완료 표시">' + checkSVG() + '</button>' +
         '<div class="grow">' +
           '<div class="row-top">' + rtDotHTML(rtColor(rt), 'calrt') +
@@ -1041,17 +1083,89 @@
             '<span class="badge tone-' + esc(rt.tone || 'blue') + '">' + esc(rt.when || '매일') + '</span></div>' +
         '</div>' +
       '</div>';
+  }
+  function calDayBodyHTML(d) {
+    const evs = loadSchedule('schedule').filter((it) => it.date === d);
+    const rts = routineTodayList(d);
+    const cyc = (schedCalEvents()[d] || []).filter((it) => it.kind === 'cycle');
+    let list = '';
+    const evRows = evs.map((it, i) => ({ it: it, i: i }))
+      .sort((a, b) => ((a.it.done ? 1 : 0) - (b.it.done ? 1 : 0)) || (a.i - b.i))
+      .map((x) => calDayEventRowHTML(x.it)).join('');
+    if (evRows) list += '<div class="gghead"><span class="ggdot"></span>일정 <span class="ggnum">' + evs.length + '</span></div>' + evRows;
+    if (cyc.length) list += '<div class="gghead"><span class="ggdot is-pink"></span>그날 표시</div>' +
+      cyc.map((it) => cycleRowHTML(it, d, it.auto ? '예상 · 자동' : '기록')).join('');
+    if (rts.length) list += '<div class="gghead"><span class="ggdot is-blue"></span>' + DAY_LABEL[new Date(d2t(d)).getDay()] + '요일 루틴</div>' +
+      rts.map((rt) => calDayRoutineRowHTML(rt, d)).join('');
+    if (!list) list = '<div class="empty big">이 날은 비어 있어요.<br>위에 일정을 적고 <b>추가</b>를 누르면 바로 달력에 표시돼요.</div>';
+    return calDayQuickHTML() + '<div class="caldaylist">' + list + '</div>';
+  }
+  function openCalDaySheet(d) {
+    const el = calDaySheetEl();
+    if (!el || !d) return;
+    calDayOpen = true;
+    calDayDate = d;
+    calDayDraft = { text: '', when: '', color: '' };
+    calDayFlashId = '';
+    const h = $('#calDaySheetTitle');
+    if (h) h.textContent = niceDate(d);
+    const sub = $('#calDaySheetSub');
+    if (sub) sub.textContent = ddayText(d) + ' · 위에서 바로 추가, 아래에서 그날 일정·루틴';
+    const body = $('#calDaySheetBody');
+    if (body) { body.innerHTML = calDayBodyHTML(d); body.scrollTop = 0; }
+    el.hidden = false;
+    document.body.classList.add('sheet-open');
+  }
+  function closeCalDaySheet() {
+    const el = calDaySheetEl();
+    calDayOpen = false;
+    calDayDate = '';
+    calDayDraft = { text: '', when: '', color: '' };
+    calDayFlashId = '';
+    if (el) el.hidden = true;
+    if (!document.querySelector('.gsheet:not([hidden])')) document.body.classList.remove('sheet-open');
+  }
+  function renderCalDaySheet() {
+    if (!calDayOpen) return;
+    const body = $('#calDaySheetBody');
+    if (!body) return;
+    const st = body.scrollTop;
+    body.innerHTML = calDayBodyHTML(calDayDate);
+    body.scrollTop = st;
+  }
+  /* 시트에서 '추가' — 바로 저장하고 달력 칸·시트 목록에 그 자리에서 반영 */
+  function submitCalDayAdd() {
+    if (!calDayOpen) return;
+    const d = calDayDate;
+    const t = $('#calDaySheetBody .caldaytitle');
+    const w = $('#calDaySheetBody .caldaywhen');
+    const text = String((t && t.value) || '').trim();
+    if (!text) {
+      if (t) t.focus();
+      calDayNoteShow('일정 제목을 먼저 적어 주세요.', true);
+      return;
+    }
+    const when = String((w && w.value) || '').trim();
+    const id = uid();
+    const arr = loadSchedule('schedule');
+    arr.push({
+      id: id, text: text, short: text.length > 18 ? text.slice(0, 17) + '…' : text,
+      date: d, when: schedWhenLabel(d, when), note: '', tone: 'blue',
+      color: calDayDraft.color || '', done: false
     });
-    if (!rows) rows = '<div class="empty">이 날은 비어 있어요. 아래에 바로 적어두세요.</div>';
-    const dd = ddayText(d);
-    const ddChip = (dd === '오늘' || dd === '내일' || dd === '어제') ? '<span class="badge tone-amber">' + esc(dd) + '</span>' : '';
-    return '<div class="calday-head"><b>' + esc(niceDate(d)) + '</b>' + ddChip + '</div>' +
-      rows +
-      '<form class="add caladd" data-caladd>' +
-        '<input name="text" placeholder="' + esc(niceDate(d)) + '에 일정 추가" maxlength="120" autocomplete="off" aria-label="선택한 날짜에 일정 추가">' +
-        '<button type="submit">추가</button>' +
-        '<button type="button" class="caldetailbtn" data-schedaddopen="' + esc(d) + '" aria-label="날짜·시간·색깔까지 골라 일정 추가">+ 상세 추가</button>' +
-      '</form>';
+    write('schedule', arr);
+    const label = text + (when ? ' · ' + when : '');
+    calDayDraft = { text: '', when: '', color: '' };
+    calDayFlashId = id;
+    renderSched();
+    calDayNoteShow('‘' + label + '’ 추가했어요 — 달력에도 표시돼요');
+    const ni = $('#calDaySheetBody .caldaytitle');
+    if (ni) ni.focus();
+    setTimeout(() => {
+      $$('#calDaySheetBody .row.is-flash').forEach((r) => r.classList.remove('is-flash'));
+      if (calDayFlashId === id) calDayFlashId = '';
+      calDayNoteHide();
+    }, 2600);
   }
 
   function schedCalHTML() {
@@ -1063,7 +1177,7 @@
         '<button type="button" class="calstep" data-calstep="1" aria-label="다음 달">›</button>' +
       '</div>' +
       schedCalGrid(map) +
-      '<div class="calday">' + schedCalDayHTML(map) + '</div>';
+      '<div class="calhint">날짜를 누르면 그날 일정 팝업이 열려요 · 좌우로 밀면 달 이동</div>';
   }
 
   function renderSchedCal() {
@@ -1219,6 +1333,10 @@
     if (s) s.hidden = true;
     document.body.classList.remove('sheet-open');
     schedDraft = null;
+    /* 달력 날짜 시트에서 '편집' 으로 열었다면 그 날짜 시트로 돌아온다 */
+    const back = calDayBackTo;
+    calDayBackTo = '';
+    if (back) openCalDaySheet(back);
   }
   /* 시간처럼 보이는 값이면 날짜 라벨을 앞에 붙인다 (14:00 · 오후 2시) */
   function schedWhenLabel(date, when) {
@@ -2200,12 +2318,38 @@
       if (Date.now() - calSwipeBlockAt < 400) return;
       schedCalSel = calDate.dataset.caldate;
       renderSchedCal();
+      openCalDaySheet(schedCalSel);
+      return;
+    }
+
+    /* 달력 날짜 시트 */
+    if (e.target.closest('[data-caldayclose]')) { closeCalDaySheet(); return; }
+    if (e.target.id === 'calDaySheet') { closeCalDaySheet(); return; }
+    if (e.target.closest('[data-caldayadd]')) { submitCalDayAdd(); return; }
+    const calDayCol = e.target.closest('[data-caldaycol]');
+    if (calDayCol && calDayOpen) {
+      calDayDraft.color = calDayCol.dataset.caldaycol || '';
+      const row = calDayCol.closest('.caldaycolrow');
+      if (row) $$('.rtcol', row).forEach((b) => {
+        const on = b.dataset.caldaycol === calDayDraft.color;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      const none = row && row.querySelector('.schedcolnone');
+      if (none) {
+        none.classList.toggle('is-on', !calDayDraft.color);
+        none.setAttribute('aria-pressed', String(!calDayDraft.color));
+      }
       return;
     }
 
     /* 일정 편집·추가 시트 */
     const schedEditBtn = e.target.closest('[data-schededit]');
-    if (schedEditBtn) { openSchedSheet(schedEditBtn.dataset.schededit); return; }
+    if (schedEditBtn) {
+      if (calDayOpen) { calDayBackTo = calDayDate; closeCalDaySheet(); }
+      openSchedSheet(schedEditBtn.dataset.schededit);
+      return;
+    }
     const schedAddBtn = e.target.closest('[data-schedaddopen]');
     if (schedAddBtn) { openSchedSheet('', schedAddBtn.dataset.schedaddopen || schedCalSel); return; }
     if (e.target.closest('[data-schedsheetclose]')) { closeSchedSheet(); return; }
@@ -2968,20 +3112,6 @@
       input.focus();
       return;
     }
-    if (form.matches('[data-caladd]')) {
-      e.preventDefault();
-      const input = form.querySelector('input[name="text"]');
-      const text = input.value.trim();
-      if (!text) { input.focus(); return; }
-      const d = schedCalSel || todayStr();
-      const arr = loadSchedule('schedule');
-      arr.push({ id: uid(), text: text, date: d, when: niceDate(d), note: '', tone: 'blue', done: false });
-      write('schedule', arr);
-      renderSched();
-      const ni = document.querySelector('#schedCalBody .caladd input[name="text"]');
-      if (ni) ni.focus();
-      return;
-    }
     if (form.matches('[data-addsched]')) {
       e.preventDefault();
       const input = form.querySelector('[name="text"]');
@@ -2999,6 +3129,12 @@
   });
 
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && calDayOpen && e.target.classList &&
+        (e.target.classList.contains('caldaytitle') || e.target.classList.contains('caldaywhen'))) {
+      e.preventDefault();
+      submitCalDayAdd();
+      return;
+    }
     if (e.key === 'Escape' && goalSheetOpen && !e.target.closest('.goaledit')) {
       e.preventDefault();
       closeGoalSheet();
@@ -3014,11 +3150,20 @@
     if (e.key === 'Escape' && schedDraft) {
       e.preventDefault();
       closeSchedSheet();
+      return;
+    }
+    if (e.key === 'Escape' && calDayOpen) {
+      e.preventDefault();
+      closeCalDaySheet();
     }
   });
 
   document.addEventListener('input', (e) => {
     if (e.target.id === 'q') runSearch(e.target.value);
+    if (calDayOpen && e.target.classList) {
+      if (e.target.classList.contains('caldaytitle')) calDayDraft.text = e.target.value;
+      if (e.target.classList.contains('caldaywhen')) calDayDraft.when = e.target.value;
+    }
     if (e.target.classList && e.target.classList.contains('autotime') && autoDraft) {
       autoDraft.time = e.target.value;
       autoSheetErr('');
@@ -3031,8 +3176,7 @@
     }
     if (e.target.classList && e.target.classList.contains('schedtitleinput') && schedDraft) {
       schedDraft.text = e.target.value;
-      schedSheetErr('');
-      updateSchedHead();
+      schedSheetErr('');      updateSchedHead();
     }
     if (e.target.classList && e.target.classList.contains('schedwheninput') && schedDraft) {
       schedDraft.when = e.target.value;
