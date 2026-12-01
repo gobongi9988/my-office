@@ -869,17 +869,189 @@
         '<input name="text" placeholder="새 일정이나 루틴" maxlength="120" autocomplete="off" aria-label="일정 내용">' +
         '<div class="srow">' +
           '<select name="kind" aria-label="일정 또는 루틴"><option value="event">일정</option><option value="routine">루틴</option></select>' +
-          '<input name="date" type="date" aria-label="날짜">' +
+          '<input name="date" type="date" value="' + esc(schedCalSel || '') + '" aria-label="날짜">' +
           '<button type="submit">추가</button>' +
         '</div>' +
       '</form>'
     );
   }
 
+  let schedAllOpen = false;
   function renderSched() {
     renderHome();
     const host = $('#schedBody');
     if (host) host.innerHTML = schedHTML();
+    const card = $('#schedCard');
+    if (card) card.classList.toggle('is-collapsed', !schedAllOpen);
+    const btn = $('#schedAllBtn');
+    if (btn) {
+      btn.textContent = schedAllOpen ? '접기' : '전체 보기';
+      btn.setAttribute('aria-expanded', String(schedAllOpen));
+    }
+    renderSchedCal();
+  }
+
+  /* ── 일정 탭 — 월간 달력 ── */
+  let schedCalMonth = monthKeyOf(new Date());
+  let schedCalSel = todayStr();
+
+  /* 생리 기록 · 예정일 · 배란 예정일 — 날짜 칸에 글자로 올린다 */
+  function cycleCalMap() {
+    const out = {};
+    const put = (date, text, full) => {
+      if (!date) return;
+      (out[date] = out[date] || []).push({ id: 'cyc-' + date + '-' + text, kind: 'cycle', text: text, full: full, tone: 'pink', done: false });
+    };
+    const s = cycleState();
+    if (s.empty) return out;
+    (s.c.periods || []).forEach((p) => {
+      if (!p || !p.start) return;
+      const end = (p.end && diffDays(p.start, p.end) >= 0) ? p.end : p.start;
+      let d = p.start;
+      let guard = 0;
+      while (guard++ < 15 && diffDays(d, end) >= 0) { put(d, '생리', '생리 기록'); d = addDays(d, 1); }
+    });
+    if (s.futureOnly || s.c.showInSchedule === false) return out;
+    let start = s.nextStart;
+    for (let i = 0; i < 12; i++) {
+      put(start, '생리 예정', '생리 예정일 (자동)');
+      put(addDays(start, -14), '배란 예정', '배란 예정일 (자동)');
+      start = addDays(start, s.len);
+    }
+    return out;
+  }
+
+  /* 날짜별 일정 — 날짜가 있는 일정 + 생리·배란 예정 */
+  function schedCalEvents() {
+    const map = {};
+    const add = (date, item) => {
+      if (!date) return;
+      (map[date] = map[date] || []).push(item);
+    };
+    loadSchedule('schedule').forEach((it) => {
+      if (!it.date) return;
+      add(it.date, {
+        id: it.id, kind: 'event',
+        text: it.short || it.text, full: it.text,
+        tone: it.tone || 'blue', done: !!it.done
+      });
+    });
+    const cm = cycleCalMap();
+    Object.keys(cm).forEach((d) => cm[d].forEach((it) => add(d, it)));
+    Object.keys(map).forEach((d) => {
+      map[d].sort((a, b) => ((a.done ? 1 : 0) - (b.done ? 1 : 0)) || ((a.kind === 'cycle' ? 1 : 0) - (b.kind === 'cycle' ? 1 : 0)));
+    });
+    return map;
+  }
+
+  function schedCalGrid(map) {
+    const p = schedCalMonth.split('-').map(Number);
+    const y = p[0], m = p[1];
+    const firstDow = new Date(y, m - 1, 1).getDay();
+    const daysIn = new Date(y, m, 0).getDate();
+    const today = todayStr();
+    const WD = ['일', '월', '화', '수', '목', '금', '토'];
+    let cells = '';
+    for (let i = 0; i < firstDow; i++) cells += '<span class="cald is-blank" aria-hidden="true"></span>';
+    for (let day = 1; day <= daysIn; day++) {
+      const ds = schedCalMonth + '-' + String(day).padStart(2, '0');
+      const items = map[ds] || [];
+      const shown = items.slice(0, 2);
+      const more = items.length - shown.length;
+      const cls = 'cald' + (ds === today ? ' is-today' : '') + (ds === schedCalSel ? ' is-sel' : '') + (items.length ? ' has' : '');
+      const lbtxt = items.map((it) => it.full + (it.done ? ' (완료)' : '')).join(', ');
+      const aria = m + '월 ' + day + '일 ' + WD[new Date(y, m - 1, day).getDay()] + '요일 — ' + (lbtxt || '일정 없음');
+      cells += '<button type="button" class="' + cls + '" data-caldate="' + ds + '" aria-pressed="' + (ds === schedCalSel) + '" aria-label="' + esc(aria) + '">' +
+        '<b>' + day + '</b>' +
+        shown.map((it) => '<span class="calb tone-' + esc(it.tone) + (it.done ? ' is-done' : '') + '">' + esc(it.text) + '</span>').join('') +
+        (more > 0 ? '<span class="calmore">+' + more + '</span>' : '') +
+      '</button>';
+    }
+    const head = WD.map((d, i) => '<span class="calw' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '">' + d + '</span>').join('');
+    return '<div class="calgrid">' + head + cells + '</div>';
+  }
+
+  /* 선택한 날 — 그날 일정 + 그 요일 루틴 + 바로 추가 */
+  function schedCalDayHTML(map) {
+    if (!schedCalSel) return '<div class="empty">날짜를 눌러 그날 일정을 봐요.</div>';
+    const d = schedCalSel;
+    const evs = loadSchedule('schedule').filter((it) => it.date === d);
+    const rts = routineTodayList(d);
+    const cyc = (map[d] || []).filter((it) => it.kind === 'cycle');
+    let rows = '';
+    cyc.forEach((it) => {
+      rows += '<div class="row sched-auto">' +
+        '<span class="autoicon" aria-hidden="true">🩸</span>' +
+        '<div class="grow">' +
+          '<div class="row-top"><span class="row-title">' + esc(it.full) + '</span>' +
+            '<span class="badge tone-pink">' + esc(ddayText(d)) + '</span></div>' +
+          '<div class="row-meta">' + esc(niceDate(d)) + ' · 자동</div>' +
+        '</div>' +
+      '</div>';
+    });
+    evs.forEach((it) => { rows += schedRow(it, 'schedule'); });
+    rts.forEach((rt) => {
+      const done = routineDone(rt.id, d);
+      rows += '<div class="row' + (done ? ' is-done' : '') + '">' +
+        '<button type="button" class="ck' + (done ? ' on' : '') + '" data-rtck="' + esc(rt.id) + '" data-rtdate="' + esc(d) + '" aria-pressed="' + done + '" aria-label="루틴 완료 표시">' + checkSVG() + '</button>' +
+        '<div class="grow">' +
+          '<div class="row-top">' + rtDotHTML(rtColor(rt), 'calrt') +
+            '<span class="row-title">' + esc(rt.text) + '</span>' +
+            '<span class="badge tone-' + esc(rt.tone || 'blue') + '">' + esc(rt.when || '매일') + '</span></div>' +
+        '</div>' +
+      '</div>';
+    });
+    if (!rows) rows = '<div class="empty">이 날은 비어 있어요. 아래에 바로 적어두세요.</div>';
+    const dd = ddayText(d);
+    const ddChip = (dd === '오늘' || dd === '내일' || dd === '어제') ? '<span class="badge tone-amber">' + esc(dd) + '</span>' : '';
+    return '<div class="calday-head"><b>' + esc(niceDate(d)) + '</b>' + ddChip + '</div>' +
+      rows +
+      '<form class="add caladd" data-caladd>' +
+        '<input name="text" placeholder="' + esc(niceDate(d)) + '에 일정 추가" maxlength="120" autocomplete="off" aria-label="선택한 날짜에 일정 추가">' +
+        '<button type="submit">추가</button>' +
+      '</form>';
+  }
+
+  function schedCalHTML() {
+    const map = schedCalEvents();
+    const p = schedCalMonth.split('-').map(Number);
+    return '<div class="calnav">' +
+        '<button type="button" class="calstep" data-calstep="-1" aria-label="이전 달">‹</button>' +
+        '<b class="calmonth">' + p[0] + '년 ' + p[1] + '월</b>' +
+        '<button type="button" class="calstep" data-calstep="1" aria-label="다음 달">›</button>' +
+        '<button type="button" class="caltoday" data-caltoday aria-label="오늘로 이동">오늘</button>' +
+      '</div>' +
+      schedCalGrid(map) +
+      '<div class="calday">' + schedCalDayHTML(map) + '</div>';
+  }
+
+  function renderSchedCal() {
+    const host = $('#schedCalBody');
+    if (host) host.innerHTML = schedCalHTML();
+    fitCalLabels();
+  }
+
+  /* 날짜 칸 글자는 두 줄까지만 — 넘치면 잘라서 … 로 */
+  function fitCalLabels() {
+    $$('#schedCalBody .calb').forEach((el) => {
+      if (el.scrollHeight <= el.clientHeight + 1) return;
+      let t = el.textContent;
+      while (t.length > 1 && el.scrollHeight > el.clientHeight + 1) {
+        t = t.slice(0, -1);
+        el.textContent = t.replace(/\s+$/, '') + '…';
+      }
+    });
+  }
+
+  function calStepMonth(n) {
+    schedCalMonth = shiftMonth(schedCalMonth, n);
+    schedCalSel = todayStr().slice(0, 7) === schedCalMonth ? todayStr() : schedCalMonth + '-01';
+    renderSchedCal();
+  }
+  function calGoToday() {
+    schedCalMonth = monthKeyOf(new Date());
+    schedCalSel = todayStr();
+    renderSchedCal();
   }
 
   /* ── 루틴 (매일 · 요일 반복 — 일정 탭의 반복 루틴과 같은 목록) ── */
@@ -1746,6 +1918,12 @@
     const qc = $('#qclear');
     if (qc) qc.hidden = true;
     if (history.replaceState) history.replaceState(null, '', '#' + tabId);
+    if (tabId === 'schedule') fitCalLabels();
+    /* 검색 결과로 일정 카드에 바로 올 때는 전체 목록을 펼쳐 둔다 */
+    if (tabId === 'schedule' && partKey === 'schedCard' && !schedAllOpen) {
+      schedAllOpen = true;
+      renderSched();
+    }
     if (partKey) {
       const el = document.getElementById(partKey);
       if (el) {
@@ -1773,6 +1951,25 @@
     if (rk && rk.closest('#roomGrid')) {
       if (Date.now() < roomDragBlockUntil) return;
       reorderRoom(rk.dataset.rid, Number(rk.dataset.rk));
+      return;
+    }
+
+    if (e.target.closest('[data-schedall]')) {
+      schedAllOpen = !schedAllOpen;
+      renderSched();
+      return;
+    }
+
+    const calStep = e.target.closest('[data-calstep]');
+    if (calStep) {
+      calStepMonth(Number(calStep.dataset.calstep) || 1);
+      return;
+    }
+    if (e.target.closest('[data-caltoday]')) { calGoToday(); return; }
+    const calDate = e.target.closest('[data-caldate]');
+    if (calDate) {
+      schedCalSel = calDate.dataset.caldate;
+      renderSchedCal();
       return;
     }
 
@@ -2509,6 +2706,20 @@
       input.focus();
       return;
     }
+    if (form.matches('[data-caladd]')) {
+      e.preventDefault();
+      const input = form.querySelector('input[name="text"]');
+      const text = input.value.trim();
+      if (!text) { input.focus(); return; }
+      const d = schedCalSel || todayStr();
+      const arr = loadSchedule('schedule');
+      arr.push({ id: uid(), text: text, date: d, when: niceDate(d), note: '', tone: 'blue', done: false });
+      write('schedule', arr);
+      renderSched();
+      const ni = document.querySelector('#schedCalBody .caladd input[name="text"]');
+      if (ni) ni.focus();
+      return;
+    }
     if (form.matches('[data-addsched]')) {
       e.preventDefault();
       const kind = form.querySelector('[name="kind"]').value;
@@ -2670,8 +2881,7 @@
     if (live) live.textContent = String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
     roomsHost();
     renderHome();
-    const sb = $('#schedBody');
-    if (sb) sb.innerHTML = schedHTML();
+    renderSched();
     renderTodo();
     $('#footLinks').innerHTML = D.links.map((l) =>
       '<a href="' + esc(l.href) + '" target="_blank" rel="noopener">' + esc(l.label) + ' ↗</a>'

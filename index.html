@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=20261201q">
+<link rel="stylesheet" href="styles.css?v=20261201r">
 </head>
 <body>
 <div class="wrap">
@@ -64,14 +64,17 @@
         <button class="qclear" id="qclear" type="button" aria-label="검색 지우기" hidden>✕</button>
       </div>
       <div id="searchPanel" class="searchpanel" hidden></div>
-      <section class="card sched" id="schedCard">
+      <section class="card scal" id="schedCalCard" aria-label="월간 달력">
+        <div id="schedCalBody"></div>
+      </section>
+      <section class="card sched is-collapsed" id="schedCard">
         <div class="card-head">
           <span class="icon tone-red">🔔</span>
           <div class="card-title">
             <h3>일정 · 루틴</h3>
             <p>다가오는 일정과 돌아오는 루틴</p>
           </div>
-          <span class="head-hint">직접 추가 가능</span>
+          <button type="button" class="headbtn" id="schedAllBtn" data-schedall aria-expanded="false">전체 보기</button>
         </div>
         <div id="schedBody"></div>
       </section>
@@ -147,7 +150,7 @@
   <button type="button" class="bnav" data-goto="todo"><span class="ncircle" aria-hidden="true"></span>TO-DO</button>
 </nav>
 
-<script src="data.js?v=20261201q"></script>
-<script src="app.js?v=20261201q"></script>
+<script src="data.js?v=20261201r"></script>
+<script src="app.js?v=20261201r"></script>
 </body>
 </html>

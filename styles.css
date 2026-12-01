@@ -973,7 +973,86 @@ body { min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom
 
 /* 일정 탭 */
 #tab-schedule .searchbar { margin-top: 4px; }
+#tab-schedule .card.scal { margin-top: 12px; }
 #tab-schedule .card.sched { margin-top: 12px; }
+
+/* 일정 탭 — 월간 달력 */
+.calnav { display: flex; align-items: center; gap: 6px; padding: 12px 12px 8px; }
+.calstep {
+  width: 30px; height: 30px; flex: none;
+  display: grid; place-items: center;
+  border: 1px solid var(--line); border-radius: 10px; background: #fff;
+  font: inherit; font-size: 16px; line-height: 1; color: #6B6455; cursor: pointer;
+}
+.calstep:active { transform: scale(.95); }
+.calmonth { flex: 1; text-align: center; font-size: 15px; font-weight: 800; letter-spacing: -0.03em; color: #2C2A24; }
+.caltoday {
+  flex: none; height: 30px; padding: 0 11px;
+  border: 1px solid #F0DFAE; border-radius: 10px; background: #FFF7E2;
+  font: inherit; font-size: 12px; font-weight: 800; color: #8A6A12; cursor: pointer;
+}
+.caltoday:active { transform: scale(.97); }
+
+.calgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px 2px; padding: 0 9px 10px; }
+.calw { text-align: center; font-size: 10px; font-weight: 800; color: #A79F8E; padding-bottom: 2px; }
+.calw.sun { color: #D0648C; }
+.calw.sat { color: #4C82E0; }
+.cald {
+  min-width: 0; min-height: 54px;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 3px 2px 3px; border: 1px solid transparent; border-radius: 9px;
+  background: #FCFAF5;
+  font: inherit; text-align: left; cursor: pointer; overflow: hidden;
+}
+.cald b { font-size: 11px; font-weight: 700; line-height: 1.1; color: #55503F; text-align: center; }
+.cald.is-blank { background: none; visibility: hidden; }
+.cald.is-today { border-color: #EEC53F; background: #FFFCF0; }
+.cald.is-today b { font-weight: 900; color: #8A6A12; }
+.cald.is-sel { border-color: #2C2A24; background: #fff; box-shadow: 0 2px 8px -4px rgba(40, 35, 20, .45); }
+.cald.is-sel b { font-weight: 900; color: #17150F; }
+.calb {
+  display: block;
+  max-width: 100%; max-height: 20px; padding: 0 2px; border-radius: 4px;
+  font-size: 8.5px; font-weight: 700; line-height: 10px; letter-spacing: -0.04em;
+  overflow: hidden; word-break: keep-all;
+}
+.calb.tone-red { background: #FDECEA; color: #C6483C; }
+.calb.tone-purple { background: #F1EDFE; color: #6C58D2; }
+.calb.tone-green { background: #E8F6EE; color: #24875C; }
+.calb.tone-blue { background: #EAF1FE; color: #2F6FD0; }
+.calb.tone-amber { background: #FFF2D8; color: #AC7613; }
+.calb.tone-pink { background: #FDECF2; color: #BF4E78; }
+.calb.is-done { background: #F2F2F1; color: #A9AEB6; text-decoration: line-through; text-decoration-thickness: 1px; }
+.calmore { padding-right: 1px; font-size: 7.5px; font-weight: 800; line-height: 1; color: #A2947C; text-align: right; }
+
+.calday { border-top: 1px solid var(--line-soft); }
+.calday-head { display: flex; align-items: center; gap: 7px; padding: 11px 16px 5px; }
+.calday-head b { font-size: 13.5px; font-weight: 800; letter-spacing: -0.02em; color: #2C2A24; }
+.calday-head .badge { margin-top: 0; }
+.calday .row { border-top: 1px solid var(--line-soft); }
+.calday .row:first-of-type { border-top: none; }
+.calrt { width: 7px; height: 7px; flex: none; margin-top: 7px; border-radius: 50%; background: var(--c, #4F7CF7); }
+.caladd { padding: 10px 16px 13px; }
+@media (min-width: 720px) {
+  .calnav { padding: 14px 16px 10px; }
+  .calmonth { font-size: 17px; }
+  .calgrid { gap: 5px 4px; padding: 0 14px 14px; }
+  .calw { font-size: 12px; }
+  .cald { min-height: 84px; padding: 5px 4px; border-radius: 11px; }
+  .cald b { font-size: 13px; }
+  .calb { max-height: 28px; padding: 0 4px; border-radius: 6px; font-size: 11px; line-height: 14px; }
+  .calmore { font-size: 10px; }
+}
+
+/* 일정·루틴 전체 목록 접기 */
+#schedCard.is-collapsed #schedBody { display: none; }.headbtn {
+  margin-left: auto; flex: none;
+  height: 30px; padding: 0 11px;
+  border: 1px solid var(--line); border-radius: 10px; background: #fff;
+  font: inherit; font-size: 11.5px; font-weight: 800; color: #6B6455; cursor: pointer;
+}
+.headbtn[aria-expanded="true"] { background: #FBF7EC; }
+.headbtn:active { transform: scale(.97); }
 
 /* 하단 고정 내비 */
 .bottomnav {
