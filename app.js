@@ -242,7 +242,7 @@
     const items = [
       { n: s.up + '건', l: '남은 일정', cls: 't-blue' },
       { n: s.todo + '건', l: 'TO-DO', cls: 't-orange' },
-      { n: s.cycle, l: '생리 예정', cls: 't-pink' }
+      { n: s.cycle, l: '그날 예정', cls: 't-pink' }
     ];
     return items.map((i) =>
       '<div class="sitem"><b class="' + i.cls + '">' + esc(String(i.n)) + '</b><span>' + esc(i.l) + '</span></div>'
@@ -740,7 +740,7 @@
 
     const toggleBlock =
       '<label class="cyc-toggle"><input type="checkbox" data-cycsched' + (checked ? ' checked' : '') + '>' +
-        '<span>오피스 일정·루틴에 예정일·배란일 함께 보기</span></label>';
+        '<span>오피스 일정·루틴에 그날·황금기 함께 보기</span></label>';
 
     if (s.empty) {
       return (
@@ -799,17 +799,17 @@
     renderHome();
   }
 
-  /* 오피스 일정·루틴에 함께 보이는 생리·배란 예정 */
+  /* 오피스 일정·루틴에 함께 보이는 그날·황금기 예정 */
   function cycleSchedRows() {
     const s = cycleState();
     if (s.empty || s.futureOnly || s.c.showInSchedule === false) return '';
     const rows = [
-      { label: '다음 생리 예정일', date: s.nextStart },
-      { label: '배란 예정일', date: s.ovulation }
+      { label: '그날 예정', date: s.nextStart },
+      { label: '황금기', date: s.ovulation }
     ];
     return rows.map((r) =>
       '<div class="row sched-auto">' +
-        '<span class="autoicon" aria-hidden="true">🩸</span>' +
+        '<span class="autoicon" aria-hidden="true">🌸</span>' +
         '<div class="grow">' +
           '<div class="row-top"><span class="row-title">' + esc(r.label) + '</span>' +
             '<span class="badge tone-pink">' + esc(ddayText(r.date)) + '</span></div>' +
@@ -895,12 +895,12 @@
   let schedCalMonth = monthKeyOf(new Date());
   let schedCalSel = todayStr();
 
-  /* 생리 기록 · 예정일 · 배란 예정일 — 날짜 칸에 글자로 올린다 */
+  /* 그날 기록 · 그날 예정 · 황금기 — 날짜 칸에 글자로 올린다 */
   function cycleCalMap() {
     const out = {};
-    const put = (date, text, full) => {
+    const put = (date, text, full, auto) => {
       if (!date) return;
-      (out[date] = out[date] || []).push({ id: 'cyc-' + date + '-' + text, kind: 'cycle', text: text, full: full, tone: 'pink', done: false });
+      (out[date] = out[date] || []).push({ id: 'cyc-' + date + '-' + text, kind: 'cycle', text: text, full: full, tone: 'pink', done: false, auto: !!auto });
     };
     const s = cycleState();
     if (s.empty) return out;
@@ -909,19 +909,19 @@
       const end = (p.end && diffDays(p.start, p.end) >= 0) ? p.end : p.start;
       let d = p.start;
       let guard = 0;
-      while (guard++ < 15 && diffDays(d, end) >= 0) { put(d, '생리', '생리 기록'); d = addDays(d, 1); }
+      while (guard++ < 15 && diffDays(d, end) >= 0) { put(d, '그날', '그날'); d = addDays(d, 1); }
     });
     if (s.futureOnly || s.c.showInSchedule === false) return out;
     let start = s.nextStart;
     for (let i = 0; i < 12; i++) {
-      put(start, '생리 예정', '생리 예정일 (자동)');
-      put(addDays(start, -14), '배란 예정', '배란 예정일 (자동)');
+      put(start, '그날 예정', '그날 예정', true);
+      put(addDays(start, -14), '황금기', '황금기', true);
       start = addDays(start, s.len);
     }
     return out;
   }
 
-  /* 날짜별 일정 — 날짜가 있는 일정 + 생리·배란 예정 */
+  /* 날짜별 일정 — 날짜가 있는 일정 + 그날·황금기 예정 */
   function schedCalEvents() {
     const map = {};
     const add = (date, item) => {
@@ -981,11 +981,11 @@
     let rows = '';
     cyc.forEach((it) => {
       rows += '<div class="row sched-auto">' +
-        '<span class="autoicon" aria-hidden="true">🩸</span>' +
+        '<span class="autoicon" aria-hidden="true">🌸</span>' +
         '<div class="grow">' +
           '<div class="row-top"><span class="row-title">' + esc(it.full) + '</span>' +
             '<span class="badge tone-pink">' + esc(ddayText(d)) + '</span></div>' +
-          '<div class="row-meta">' + esc(niceDate(d)) + ' · 자동</div>' +
+          '<div class="row-meta">' + esc(niceDate(d)) + (it.auto ? ' · 자동' : ' · 기록') + '</div>' +
         '</div>' +
       '</div>';
     });
