@@ -48,7 +48,7 @@ window.OFFICE = {
     {
       id: 'rt-blogexp',
       text: '📝 노원구 미달 블로그 체험단 확인·신청',
-      when: '매일 07:45',
+      when: '매일 09:00',
       slot: 'morning',
       days: [0, 1, 2, 3, 4, 5, 6],
       note: '여행·숙박·체험 1순위 (맛집보다) · 지역 1순위 노원구, 2순위 서울 강북·강남권 — 아침 브리핑에서 미달 공고를 추려 드리면 고른 것만 신청',
@@ -75,8 +75,8 @@ window.OFFICE = {
 
   /* ── 자동화 알림 현황 (2026-12-01 기준 — 실제 켜고 끄기는 고봉이에게) ── */
   automations: [
-    { id: 'auto-morning', icon: '☀️', text: '아침 브리핑', when: '매일 07:45', on: true },
-    { id: 'auto-blogexp', icon: '📝', text: '노원구 미달 블로그 체험단 (아침 브리핑에 포함)', when: '매일 07:45', on: true },
+    { id: 'auto-morning', icon: '☀️', text: '아침 브리핑', when: '매일 09:00', on: true },
+    { id: 'auto-blogexp', icon: '📝', text: '노원구 미달 블로그 체험단 (아침 브리핑에 포함)', when: '매일 09:00', on: true },
     { id: 'auto-ip', icon: '📘', text: '상표권·IP·라이선스 모닝 패키지', when: '월·수·금 08:30', on: true },
     { id: 'auto-news', icon: '📰', text: '브랜드·트렌드·테크 브리핑', when: '월·수·금 08:30', on: true },
     { id: 'auto-pay', icon: '🍀', text: '네이버페이 클릭적립', when: '매일 10:00', on: true },
@@ -179,7 +179,7 @@ window.OFFICE = {
           tone: 'purple',
           title: '블로그 체험단',
           meta: ['1순위 여행·숙박·체험', '노원구 → 서울 강북·강남권'],
-          desc: '매일 07:45 아침 브리핑에서 신청 < 모집인 미달 블로그 체험단을 3~5개 추려 드려요. 맛집보다 여행·숙박·체험을 먼저 보고, 지역은 노원구가 1순위, 그다음 서울 강북·강남권이에요. 리픽에서 검색창에 “노원”을 치면 지역 공고가 바로 나와요. 고르신 것만 신청해요.',
+          desc: '매일 09:00 아침 브리핑에서 신청 < 모집인 미달 블로그 체험단을 3~5개 추려 드려요. 맛집보다 여행·숙박·체험을 먼저 보고, 지역은 노원구가 1순위, 그다음 서울 강북·강남권이에요. 리픽에서 검색창에 “노원”을 치면 지역 공고가 바로 나와요. 고르신 것만 신청해요.',
           link: { label: '리픽 체험단 통합검색 (검색창에 노원)', href: 'https://www.tryrepick.com/' },
           shortcuts: [
             { label: '경쟁 낮은(미달) 공고 찾는 법', href: 'https://www.tryrepick.com/guide/low-competition' }
@@ -188,7 +188,7 @@ window.OFFICE = {
             id: 'sns-blogexp',
             placeholder: '신청할 공고, 가보고 싶은 여행·숙박·체험',
             seed: [
-              { text: '아침 브리핑(07:45)에서 미달 공고 3~5개 받기', done: false },
+              { text: '아침 브리핑(09:00)에서 미달 공고 3~5개 받기', done: false },
               { text: '여행·숙박·체험 먼저 → 노원구, 그다음 서울 강북·강남권', done: false },
               { text: '고른 것만 신청 → 방문·포스팅 일정 체크', done: false }
             ]
