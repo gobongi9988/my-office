@@ -244,37 +244,122 @@
     ).join('');
   }
 
+  /* ── 방 카드 순서 (아이폰 위젯처럼 직접 바꾸기) ── */
+  const ORDER_KEY = 'roomOrder';
+  let roomEditing = false;
+  let dragRoomId = null;
+
+  /* 저장된 순서 → 지금 있는 방만 남기고, 새로 생긴 방은 뒤에 붙인다 */
+  function loadRoomOrder() {
+    const ids = D.rooms.map((r) => r.id);
+    const saved = read(ORDER_KEY, null);
+    if (!Array.isArray(saved)) return ids;
+    const out = saved.filter((id, i) => ids.indexOf(id) !== -1 && saved.indexOf(id) === i);
+    ids.forEach((id) => { if (out.indexOf(id) === -1) out.push(id); });
+    return out;
+  }
+
+  function orderedRooms() {
+    const byId = {};
+    D.rooms.forEach((r) => { byId[r.id] = r; });
+    return loadRoomOrder().map((id) => byId[id]).filter(Boolean);
+  }
+
+  function saveRoomOrder(order) { write(ORDER_KEY, order); }
+
+  /* ↑/↓ 버튼 — 모바일에서도 확실히 동작하는 이동 */
+  function reorderRoom(id, delta) {
+    const order = loadRoomOrder();
+    const from = order.indexOf(id);
+    const to = from + delta;
+    if (from < 0 || to < 0 || to >= order.length) return;
+    order.splice(to, 0, order.splice(from, 1)[0]);
+    saveRoomOrder(order);
+    const hadFocus = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('#roomGrid'));
+    renderHome();
+    if (hadFocus) {
+      const btn = $('#roomGrid [data-rk="' + delta + '"][data-rid="' + id + '"]') ||
+        $('#roomGrid [data-rk="' + (-delta) + '"][data-rid="' + id + '"]');
+      if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); } }
+    }
+  }
+
+  /* 드래그 앤 드롭 — 데스크톱 마우스용 */
+  function dropRoom(id, targetId, after) {
+    if (!id || id === targetId) return;
+    const order = loadRoomOrder();
+    const from = order.indexOf(id);
+    if (from < 0) return;
+    order.splice(from, 1);
+    if (targetId !== '__end__' && order.indexOf(targetId) >= 0) {
+      let to = order.indexOf(targetId);
+      if (after) to += 1;
+      order.splice(to, 0, id);
+    } else {
+      order.push(id);
+    }
+    saveRoomOrder(order);
+    renderHome();
+  }
+
   function roomCardsHTML() {
     const s = homeStats();
-    const total = D.rooms.length;
-    return D.rooms.map((r, i) => {
+    const list = orderedRooms();
+    const total = list.length;
+    return list.map((r, i) => {
       const info = CARD_INFO[r.id] || { badge: '', lines: [r.sub] };
       const badge = r.id === 'health' ? s.cycle : (r.id === 'routine' ? routineBadge() : info.badge);
       let texts = info.lines.slice();
       if (r.id === 'routine') {
-        const list = routineTodayList();
-        const done = list.filter((rt) => routineDone(rt.id)).length;
+        const rt = routineTodayList();
+        const done = rt.filter((x) => routineDone(x.id)).length;
         texts = [
-          list.length ? '오늘 루틴 ' + list.length + '개 · ' + done + '개 완료' : '오늘 도는 루틴은 없어요',
+          rt.length ? '오늘 루틴 ' + rt.length + '개 · ' + done + '개 완료' : '오늘 도는 루틴은 없어요',
           '이번 주 흐름 · 자동화 알림'
         ];
       }
       const lines = texts.map((t, idx) =>
         '<span class="rline' + (idx ? ' dim' : '') + '">' + esc(String(t).replace(/\{\{day\}\}/g, todayName())) + '</span>'
       ).join('');
+      /* 마지막 한 칸만 전체 너비 — 순서를 바꿔도 빈칸이 남지 않는다 */
       const wide = (i === total - 1 && total % 2 === 1) ? ' wide' : '';
+      const head = '<span class="rhead">' +
+          '<span class="rchip" aria-hidden="true">' + r.emoji + '</span>' +
+          '<span class="rname">' + esc(r.name) + '</span>' +
+          (badge ? '<span class="rbadge">' + esc(badge) + '</span>' : '') +
+        '</span>';
+      if (roomEditing) {
+        return (
+          '<div class="rcard tone-' + r.tone + wide + '" data-drag="' + esc(r.id) + '" draggable="true" role="group" aria-label="' + esc((i + 1) + '번째 · ' + r.name + ' 방') + '">' +
+            head +
+            '<span class="rlines">' + lines + '</span>' +
+            '<span class="rmove">' +
+              '<button type="button" data-rk="-1" data-rid="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 방 앞으로 이동"' + (i === 0 ? ' disabled' : '') + '>↑ 위로</button>' +
+              '<button type="button" data-rk="1" data-rid="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 방 뒤로 이동"' + (i === total - 1 ? ' disabled' : '') + '>↓ 아래로</button>' +
+            '</span>' +
+          '</div>'
+        );
+      }
       return (
         '<button type="button" class="rcard tone-' + r.tone + wide + '" data-goto="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 방 상세 보기">' +
-          '<span class="rhead">' +
-            '<span class="rchip" aria-hidden="true">' + r.emoji + '</span>' +
-            '<span class="rname">' + esc(r.name) + '</span>' +
-            (badge ? '<span class="rbadge">' + esc(badge) + '</span>' : '') +
-          '</span>' +
+          head +
           '<span class="rlines">' + lines + '</span>' +
           '<span class="rbtn">상세 보기 <i aria-hidden="true">→</i></span>' +
         '</button>'
       );
     }).join('');
+  }
+
+  function renderRoomHead() {
+    const btn = $('#roomOrderBtn');
+    const hint = $('#roomHint');
+    if (btn) {
+      btn.textContent = roomEditing ? '완료' : '순서 편집';
+      btn.classList.toggle('is-on', roomEditing);
+      btn.setAttribute('aria-pressed', String(roomEditing));
+      btn.setAttribute('aria-label', roomEditing ? '방 순서 편집 완료' : '방 카드 순서 편집');
+    }
+    if (hint) hint.textContent = roomEditing ? '↑ ↓ 로 옮기기' : D.rooms.length + '개';
   }
 
   /* 히어로 배너 왼쪽 아래 — 이번 달 TO-DO 고정 메모지 */
@@ -316,7 +401,8 @@
     const st = $('#strip');
     if (st) st.innerHTML = stripHTML();
     const rg = $('#roomGrid');
-    if (rg) rg.innerHTML = roomCardsHTML();
+    if (rg) { rg.innerHTML = roomCardsHTML(); rg.classList.toggle('is-editing', roomEditing); }
+    renderRoomHead();
   }
 
   /* ── 목표 (연간 · 월간 · 주간) ── */
@@ -1180,6 +1266,7 @@
   /* ── 이동 ── */
   function navigate(tabId, partKey) {
     roomsHost();
+    if (roomEditing) { roomEditing = false; renderHome(); }
     $$('.tab').forEach((sec) => sec.classList.toggle('is-on', sec.id === 'tab-' + tabId));
     $$('.bnav').forEach((b) => {
       const on = b.dataset.goto === tabId || (b.dataset.goto === 'office' && D.rooms.some((r) => r.id === tabId));
@@ -1208,6 +1295,18 @@
 
   /* ── 이벤트 ── */
   document.addEventListener('click', (e) => {
+    /* 방 카드 순서 편집 */
+    if (e.target.closest('#roomOrderBtn')) {
+      roomEditing = !roomEditing;
+      renderHome();
+      return;
+    }
+    const rk = e.target.closest('[data-rk]');
+    if (rk && rk.closest('#roomGrid')) {
+      reorderRoom(rk.dataset.rid, Number(rk.dataset.rk));
+      return;
+    }
+
     const move = e.target.closest('[data-todomove]');
     if (move) {
       todoMonth = shiftMonth(todoMonth, Number(move.dataset.todomove) || 0);
@@ -1341,6 +1440,50 @@
       input.addEventListener('blur', () => finish(true));
       return;
     }
+  });
+
+  /* ── 방 카드 드래그 앤 드롭 (데스크톱) ── */
+  document.addEventListener('dragstart', (e) => {
+    const card = e.target.closest ? e.target.closest('.rcard[data-drag]') : null;
+    if (!card || !roomEditing) return;
+    dragRoomId = card.dataset.drag;
+    card.classList.add('is-drag');
+    try {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', dragRoomId);
+    } catch (err) {}
+  });
+  document.addEventListener('dragend', () => {
+    dragRoomId = null;
+    $$('.rcard').forEach((c) => c.classList.remove('is-drag', 'is-over'));
+  });
+  document.addEventListener('dragover', (e) => {
+    if (!roomEditing || !dragRoomId) return;
+    const grid = $('#roomGrid');
+    if (!grid || !grid.contains(e.target)) return;
+    e.preventDefault();
+    try { e.dataTransfer.dropEffect = 'move'; } catch (err) {}
+    const card = e.target.closest ? e.target.closest('.rcard[data-drag]') : null;
+    $$('#roomGrid .rcard').forEach((c) => {
+      c.classList.toggle('is-over', !!card && c === card && c.dataset.drag !== dragRoomId);
+    });
+  });
+  document.addEventListener('drop', (e) => {
+    if (!roomEditing || !dragRoomId) return;
+    const grid = $('#roomGrid');
+    if (!grid || !grid.contains(e.target)) return;
+    e.preventDefault();
+    const id = dragRoomId;
+    const card = e.target.closest ? e.target.closest('.rcard[data-drag]') : null;
+    dragRoomId = null;
+    if (!card) { dropRoom(id, '__end__', false); return; }
+    const rect = card.getBoundingClientRect();
+    const after = ((e.clientY - rect.top) / rect.height) + ((e.clientX - rect.left) / rect.width) > 1;
+    dropRoom(id, card.dataset.drag, after);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && roomEditing) { roomEditing = false; renderHome(); }
   });
 
   document.addEventListener('change', (e) => {
