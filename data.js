@@ -1,7 +1,7 @@
-/* 고봉이 집무실 — 2026-11-30 기준 데이터 */
+/* 고봉이 집무실 — 2026-12-01 기준 데이터 */
 window.OFFICE = {
   owner: '혜리',
-  snapshot: '2026-11-30',
+  snapshot: '2026-12-01',
   links: [
     { label: 'IP 수첩', href: 'https://gobongi9988.github.io/ip-note/' },
     { label: '영어 노트', href: 'https://gobongi9988.github.io/english-note/' },
@@ -41,12 +41,16 @@ window.OFFICE = {
       id: 'rt-morning',
       text: 'IP·라이선스 모닝 패키지 + 브랜드·테크 브리핑',
       when: '월·수·금 08:30',
+      slot: 'morning',
+      days: [1, 3, 5],
       tone: 'blue'
     },
     {
       id: 'rt-pay',
       text: '네이버페이 클릭적립',
       when: '매일 10:00',
+      slot: 'day',
+      days: [0, 1, 2, 3, 4, 5, 6],
       note: '잔액 13,226원',
       tone: 'green'
     },
@@ -54,8 +58,23 @@ window.OFFICE = {
       id: 'rt-saesonyeon',
       text: '새소년 새 소식 확인',
       when: '매주 월 12:00',
+      slot: 'day',
+      days: [1],
       tone: 'purple'
     }
+  ],
+
+  /* ── 자동화 알림 현황 (2026-12-01 기준 — 실제 켜고 끄기는 고봉이에게) ── */
+  automations: [
+    { id: 'auto-morning', icon: '☀️', text: '아침 브리핑', when: '매일 07:45', on: true },
+    { id: 'auto-ip', icon: '📘', text: '상표권·IP·라이선스 모닝 패키지', when: '월·수·금 08:30', on: true },
+    { id: 'auto-news', icon: '📰', text: '브랜드·트렌드·테크 브리핑', when: '월·수·금 08:30', on: true },
+    { id: 'auto-pay', icon: '🍀', text: '네이버페이 클릭적립', when: '매일 10:00', on: true },
+    { id: 'auto-band', icon: '🎸', text: '새소년 공연·티켓·굿즈 소식', when: '매주 월 12:00', on: true },
+    { id: 'auto-book', icon: '📚', text: '도서관 반납 알림', when: '12/1 · 12/8 09:00', on: true },
+    { id: 'auto-town', icon: '🏘️', text: '상계동 우리 동네 소식', when: '매일 08:00', on: false },
+    { id: 'auto-job', icon: '💼', text: '수·금 일일알바 알림', when: '매일 11:00', on: false },
+    { id: 'auto-bubble', icon: '🫧', text: '에어캡 무료나눔 알림', when: '매일 14:00', on: false }
   ],
 
   /* ── 생리·컨디션 기록 (기본값 — 브라우저에 저장된 기록이 있으면 그게 우선) ── */
@@ -75,12 +94,12 @@ window.OFFICE = {
       id: 'study',
       emoji: '📘',
       name: '공부',
-      sub: 'IP · 영어 · 중국어',
+      sub: 'IP · 영어',
       tone: 'blue',
-      map: { at: [20, 20], note: 'IP 234장 · 영어·중국어' },
+      map: { at: [20, 20], note: 'IP 234장 · 영어 노트' },
       bubble: [
         'IP 수첩 44주제·234장까지 쌓였어요.',
-        '영어·중국어 표현도 여기 같이 모아둘게요.'
+        '영어 표현도 여기 같이 모아둘게요.'
       ],
       parts: [
         {
@@ -109,22 +128,6 @@ window.OFFICE = {
             id: 'study-en',
             placeholder: '외울 표현, 다시 써볼 문장',
             seed: []
-          }
-        },
-        {
-          id: 'chinese',
-          icon: '🀄',
-          tone: 'amber',
-          title: '중국어 노트',
-          meta: ['기초 · 회화'],
-          desc: '단어와 짧은 회화 표현을 적어두는 자리예요.',
-          list: {
-            id: 'study-zh',
-            placeholder: '단어 · 발음 · 뜻 (예: 谢谢 xièxie 고마워)',
-            seed: [
-              { text: '你好 nǐ hǎo — 안녕', done: false },
-              { text: '谢谢 xièxie — 고마워', done: false }
-            ]
           }
         }
       ]
@@ -280,156 +283,43 @@ window.OFFICE = {
       ]
     },
     {
-      id: 'cook',
-      emoji: '🍳',
-      name: '요리',
-      sub: '레시피 · 일주일 식단 · 장보기',
-      tone: 'red',
-      map: { at: [85, 89], note: '오늘 저녁 메뉴' },
+      id: 'routine',
+      emoji: '⏰',
+      name: '루틴',
+      sub: '오늘 · 이번 주 · 자동화 알림',
+      tone: 'blue',
+      map: { at: [50, 88], note: '오늘 루틴 체크' },
       bubble: [
-        '저녁 메뉴 고민되면 일주일 식단부터 짜볼까요?',
-        '딸깍에 모아둔 레시피 링크도 여기 붙여두세요.'
+        '오늘 루틴은 여기서 바로 체크하면 돼요.',
+        '일정 탭의 반복 루틴과 같은 목록이에요.'
       ],
       parts: [
         {
-          id: 'recipe',
-          icon: '📋',
-          tone: 'red',
-          title: '내 레시피 & 플랫폼',
-          meta: ['딸깍 · 만개의레시피 · 유튜브', '링크 · 메모 저장'],
-          desc: '딸깍에 모아둔 레시피 링크를 붙여넣어 관리할 수도 있어요.',
-          shortcuts: [
-            { label: '딸깍 열기', href: 'https://apps.apple.com/kr/app/id6670229348', strong: true },
-            { label: '만개의레시피', href: 'https://www.10000recipe.com/' },
-            { label: '유튜브 요리', href: 'https://www.youtube.com/results?search_query=%EC%A7%91%EB%B0%A5+%EB%A0%88%EC%8B%9C%ED%94%BC' },
-            { label: '인스타 요리', href: 'https://www.instagram.com/explore/tags/%EC%A7%91%EB%B0%A5/' }
-          ],
-          recipes: {
-            id: 'cook-recipes',
-            placeholder: '레시피 이름 (예: 두부조림)',
-            seed: [
-              { title: '두부조림 — 딸깍에 저장한 집밥', url: '', note: '간장 2 · 고춧가루 1 · 대파 듬뿍', done: false },
-              { title: '닭가슴살 수비드 샐러드', url: '', note: '단백질 30g · 소스는 발사믹만', done: false }
-            ]
-          }
+          id: 'today',
+          icon: '⏰',
+          tone: 'blue',
+          title: '오늘 루틴',
+          meta: ['아침 · 낮 · 저녁', '매일 · 요일 반복'],
+          desc: '오늘 도는 루틴만 모았어요. 체크는 그날 하루짜리로 남아서 내일은 다시 비어 있어요. ‹ › 로 지난 날도 채울 수 있어요.',
+          routineToday: true
         },
         {
-          id: 'meal',
+          id: 'week',
           icon: '🗓️',
           tone: 'green',
-          title: '일주일 식단 자동 짜기',
-          meta: ['월~일 · 아침·저녁', '톡 눌러 한 칸만 교체'],
-          desc: '스타일을 고르면 그 스타일로 일주일이 바로 채워져요. 같은 스타일에서 다른 메뉴로 바꾸려면 「새로 짜기」나 칸을 톡 누르면 되고, 직접 수정도 돼요.',
-          meal: {
-            id: 'cook-meal',
-            styles: [
-              {
-                id: 'protein',
-                label: '단백질·든든 집밥',
-                breakfast: [
-                  '달걀 3개 스크램블 · 통밀토스트',
-                  '그릭요거트 · 견과 · 꿀 한 스푼',
-                  '소고기 미역국 · 잡곡밥',
-                  '닭가슴살 샌드위치 · 우유',
-                  '두부 달걀찜 · 잡곡밥 · 김',
-                  '프로틴 스무디 · 바나나',
-                  '버섯 에그 · 통밀식빵 · 우유'
-                ],
-                dinner: [
-                  '소불고기 · 상추쌈 · 된장국',
-                  '닭볶음탕 · 감자 · 잡곡밥',
-                  '제육볶음 · 쌈채소 · 달걀찜',
-                  '순두부찌개 · 달걀말이',
-                  '돼지갈비찜 · 무생채 · 잡곡밥',
-                  '훈제오리 · 부추무침 · 쌈',
-                  '김치찌개 · 두부 · 달걀말이',
-                  '닭갈비 · 양배추 · 쌈'
-                ]
-              },
-              {
-                id: 'quick',
-                label: '초간단 10분 한끼',
-                breakfast: [
-                  '두유 · 삶은 달걀 2개',
-                  '토스트 · 아메리카노 · 바나나',
-                  '시리얼 · 우유 · 블루베리',
-                  '그릭요거트 · 그래놀라',
-                  '전자레인지 달걀찜 · 김',
-                  '바나나 · 아몬드 · 우유',
-                  '김밥 한 줄 · 두유'
-                ],
-                dinner: [
-                  '라면 + 달걀 + 파 (국물은 적게)',
-                  '비빔밥 · 달걀후라이',
-                  '김치볶음밥 · 달걀',
-                  '참치마요 덮밥 · 오이',
-                  '토마토 파스타 · 샐러드',
-                  '만두찜 · 김치 · 콩나물국',
-                  '냉모밀 · 삶은 달걀',
-                  '참치 김치찌개 · 밥 한 공기'
-                ]
-              },
-              {
-                id: 'banchan',
-                label: '반찬 2~3가지',
-                breakfast: [
-                  '잡곡밥 · 미역무침 · 구운 생김',
-                  '잡곡밥 · 달걀말이 · 콩나물무침',
-                  '죽 · 장아찌 · 김',
-                  '잡곡밥 · 두부부침 · 깍두기',
-                  '잡곡밥 · 시금치나물 · 멸치볶음',
-                  '잡곡밥 · 감자조림 · 김',
-                  '잡곡밥 · 오이무침 · 달걀후라이'
-                ],
-                dinner: [
-                  '잡곡밥 · 소고기무국 · 톳무침 · 백김치',
-                  '잡곡밥 · 갈치구이 · 시래기된장국 · 무생채',
-                  '잡곡밥 · 돼지고기 두루치기 · 콩나물무침',
-                  '잡곡밥 · 된장찌개 · 두부부침 · 겉절이',
-                  '잡곡밥 · 닭살볶음 · 양배추찜 · 깍두기',
-                  '잡곡밥 · 동태찌개 · 미역무침 · 김',
-                  '잡곡밥 · 잡채 · 달걀말이 · 백김치'
-                ]
-              },
-              {
-                id: 'seasonal',
-                label: '제철·가벼운 집밥',
-                breakfast: [
-                  '고구마 · 삶은 달걀 · 두유',
-                  '통밀토스트 · 사과 · 우유',
-                  '단호박죽 · 삶은 달걀 · 견과',
-                  '요거트 · 제철 과일 · 그래놀라',
-                  '현미죽 · 깍두기 · 구운 김',
-                  '시래기국 · 잡곡밥 반 공기',
-                  '무말랭이무침 · 잡곡밥 · 달걀말이',
-                  '배추전 · 두유 · 구운 김'
-                ],
-                dinner: [
-                  '시래기된장국 · 잡곡밥 · 무생채',
-                  '배추겉절이 · 수육 · 잡곡밥',
-                  '생선조림 · 무채무침 · 잡곡밥',
-                  '채소 비빔밥 · 된장국',
-                  '두부김치 · 잡곡밥 · 미역무침',
-                  '샤브샤브 · 쌈채소 · 버섯',
-                  '무국 · 조기구이 · 잡곡밥',
-                  '감자조림 · 달걀말이 · 잡곡밥'
-                ]
-              }
-            ]
-          }
+          title: '이번 주 흐름',
+          meta: ['월~일', '눌러서 그날 체크'],
+          desc: '이번 주에 어떤 루틴이 언제 도는지 한눈에 보고, 점을 눌러 그날 체크를 채울 수 있어요.',
+          routineWeek: true
         },
         {
-          id: 'grocery',
-          icon: '🧺',
+          id: 'auto',
+          icon: '🔔',
           tone: 'amber',
-          title: '장보기 · 냉장고 메모',
-          meta: ['사야 할 재료', '체크 · 삭제'],
-          desc: '일주일 식단에 필요한 재료를 생각날 때 적어두세요.',
-          list: {
-            id: 'cook-grocery',
-            placeholder: '살 재료 (예: 두부 1모)',
-            seed: []
-          }
+          title: '자동화 알림 현황',
+          meta: ['알림 9개', '켜짐 · 일시정지'],
+          desc: '고봉이가 지금 챙기고 있는 알림이에요. 끄거나 켜고 싶으면 고봉이에게 말해 주세요.',
+          automation: true
         }
       ]
     }

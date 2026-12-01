@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>고봉이 집무실</title>
 <meta name="theme-color" content="#FAF6EF">
-<meta name="description" content="혜리 님의 5개 방 — 공부 · SNS · 건강·미용 · 신앙·마인드 · 요리">
+<meta name="description" content="혜리 님의 5개 방 — 공부 · SNS · 건강·미용 · 신앙·마인드 · 루틴">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=20261130p">
+<link rel="stylesheet" href="styles.css?v=20261201a">
 </head>
 <body>
 <div class="wrap">
@@ -36,7 +36,7 @@
     <section class="tab is-on" id="tab-office" aria-label="홈">
       <div class="banner">
         <div class="bframe">
-          <img src="assets/gobongi-office-map.webp" alt="원목 책상에서 일하는 고봉이의 집무실" width="1000" height="1000" fetchpriority="high">
+          <img src="assets/gobongi-office-banner-v3.webp" alt="환한 아침 햇살이 드는 집무실에서 노트북을 켜고 일하는 노랗고 동글동글한 고봉이" width="1500" height="1000" fetchpriority="high">
           <span class="lid lid-l" aria-hidden="true"></span>
           <span class="lid lid-r" aria-hidden="true"></span>
         </div>
@@ -45,6 +45,18 @@
       </div>
 
       <div class="strip" id="strip"></div>
+
+      <section class="card goalscard" id="homeGoals" aria-label="목표">
+        <div class="card-head">
+          <span class="icon tone-amber">🎯</span>
+          <div class="card-title">
+            <h3>목표</h3>
+            <p>연간 · 월간 · 주간을 한눈에</p>
+          </div>
+          <span class="head-hint">추가 · 체크 · 수정</span>
+        </div>
+        <div class="goalsgrid" id="goalsBody"></div>
+      </section>
 
       <div class="roomgrid" id="roomGrid"></div>
     </section>
@@ -67,22 +79,6 @@
           <span class="head-hint">직접 추가 가능</span>
         </div>
         <div id="schedBody"></div>
-      </section>
-    </section>
-
-    <!-- 목표 -->
-    <section class="tab" id="tab-goals" aria-label="목표">
-      <div class="backrow"><button type="button" class="backbtn" data-goto="office">← 홈</button><span class="backtitle">목표</span></div>
-      <section class="card goalscard">
-        <div class="card-head">
-          <span class="icon tone-amber">🎯</span>
-          <div class="card-title">
-            <h3>목표</h3>
-            <p>연간 · 월간 · 주간을 한눈에</p>
-          </div>
-          <span class="head-hint">담백하게</span>
-        </div>
-        <div id="goalsBody"></div>
       </section>
     </section>
 
@@ -114,7 +110,7 @@
   <button type="button" class="bnav" data-goto="todo"><span class="ncircle" aria-hidden="true"></span>TO-DO</button>
 </nav>
 
-<script src="data.js?v=20261130p"></script>
-<script src="app.js?v=20261130p"></script>
+<script src="data.js?v=20261201a"></script>
+<script src="app.js?v=20261201a"></script>
 </body>
 </html>

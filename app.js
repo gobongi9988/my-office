@@ -24,13 +24,9 @@
 
   const LISTS = {};   // 목록 정의
   const STATUS = {};  // 상태 목록 정의
-  const RECIPES = {}; // 레시피 목록 정의
-  const MEALS = {};   // 일주일 식단 정의
   D.rooms.forEach((room) => room.parts.forEach((part) => {
     if (part.list) LISTS[part.list.id] = part.list;
     if (part.statusList) STATUS[part.statusList.id] = part.statusList;
-    if (part.recipes) RECIPES[part.recipes.id] = part.recipes;
-    if (part.meal) MEALS[part.meal.id] = part.meal;
   }));
 
   function loadList(id) {
@@ -52,63 +48,6 @@
     return items;
   }
   function saveStatus(id, items) { write('status.' + id, items); }
-
-  /* ── 내 레시피 ── */
-  function loadRecipes(id) {
-    const def = RECIPES[id];
-    let items = read('recipe.' + id, null);
-    if (!items) {
-      items = (def.seed || []).map((it) => ({ id: uid(), title: it.title || '', url: it.url || '', note: it.note || '', done: !!it.done }));
-      write('recipe.' + id, items);
-    }
-    return items;
-  }
-  function saveRecipes(id, items) { write('recipe.' + id, items); }
-
-  /* ── 일주일 식단 ── */
-  const MEAL_DAYS = ['월', '화', '수', '목', '금', '토', '일'];
-  function shuffle(a) {
-    const r = a.slice();
-    for (let i = r.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const t = r[i]; r[i] = r[j]; r[j] = t;
-    }
-    return r;
-  }
-  function mealStyle(def, id) { return def.styles.filter((s) => s.id === id)[0] || def.styles[0]; }
-  function buildMealPlan(def, styleId) {
-    const st = mealStyle(def, styleId);
-    const b = shuffle(st.breakfast || []);
-    const d = shuffle(st.dinner || []);
-    const plan = {};
-    MEAL_DAYS.forEach((day, i) => {
-      plan[day] = { b: b.length ? b[i % b.length] : '', d: d.length ? d[i % d.length] : '' };
-    });
-    return plan;
-  }
-  function loadMeal(id) {
-    const def = MEALS[id];
-    let saved = null;
-    try {
-      const raw = localStorage.getItem(NS + 'meal.' + id);
-      saved = raw ? JSON.parse(raw) : null;
-    } catch (e) { saved = null; }
-    const st = Object.assign({ style: def.styles[0].id, plan: null, edit: false }, (saved && typeof saved === 'object' && !Array.isArray(saved)) ? saved : {});
-    if (!def.styles.some((s) => s.id === st.style)) {
-      /* 사라진 스타일이 저장돼 있으면 그 외식 메뉴가 남지 않도록 기본 스타일로 다시 짠다 */
-      st.style = def.styles[0].id;
-      st.plan = null;
-    }
-    if (!st.plan || typeof st.plan !== 'object' || Array.isArray(st.plan)) st.plan = buildMealPlan(def, st.style);
-    MEAL_DAYS.forEach((d) => {
-      const p = st.plan[d];
-      if (!p || typeof p !== 'object') st.plan[d] = { b: '', d: '' };
-      else st.plan[d] = { b: String(p.b || ''), d: String(p.d || '') };
-    });
-    st.edit = !!st.edit;
-    return st;
-  }
-  function saveMeal(id, st) { try { localStorage.setItem(NS + 'meal.' + id, JSON.stringify(st)); } catch (e) {} }
 
   function loadSchedule(which) {
     const key = which === 'routine' ? 'routine' : 'schedule';
@@ -280,11 +219,11 @@
   }
 
   const CARD_INFO = {
-    study: { badge: '234장', lines: ['IP 수첩 · 영어 · 중국어', '월·수·금 08:30 모닝 패키지'] },
+    study: { badge: '234장', lines: ['IP 수첩 · 영어 노트', '월·수·금 08:30 모닝 패키지'] },
     sns: { badge: '2편', lines: ['블로그 · 유튜브 쇼츠', '쇼츠 2편 대본 완료'] },
     health: { badge: '', lines: ['생리 케어 · 몸풀기 · 관리', '오늘 {{day}}요일 컨디션 체크'] },
     faith: { badge: '21권', lines: ['감사·기도 · 관심도서 21권', '요즘은 철학·에세이'] },
-    cook: { badge: '딸깍', lines: ['딸깍 레시피 · 일주일 식단', '오늘 저녁 메뉴 고민 끝'] }
+    routine: { badge: '', lines: ['오늘 루틴 · 이번 주 흐름', '자동화 알림 9개 현황'] }
   };
 
   function heroBubbleHTML() {
@@ -307,14 +246,25 @@
 
   function roomCardsHTML() {
     const s = homeStats();
-    return D.rooms.map((r) => {
+    const total = D.rooms.length;
+    return D.rooms.map((r, i) => {
       const info = CARD_INFO[r.id] || { badge: '', lines: [r.sub] };
-      const badge = r.id === 'health' ? s.cycle : info.badge;
-      const lines = info.lines.map((t, i) =>
-        '<span class="rline' + (i ? ' dim' : '') + '">' + esc(String(t).replace(/\{\{day\}\}/g, todayName())) + '</span>'
+      const badge = r.id === 'health' ? s.cycle : (r.id === 'routine' ? routineBadge() : info.badge);
+      let texts = info.lines.slice();
+      if (r.id === 'routine') {
+        const list = routineTodayList();
+        const done = list.filter((rt) => routineDone(rt.id)).length;
+        texts = [
+          list.length ? '오늘 루틴 ' + list.length + '개 · ' + done + '개 완료' : '오늘 도는 루틴은 없어요',
+          '이번 주 흐름 · 자동화 알림'
+        ];
+      }
+      const lines = texts.map((t, idx) =>
+        '<span class="rline' + (idx ? ' dim' : '') + '">' + esc(String(t).replace(/\{\{day\}\}/g, todayName())) + '</span>'
       ).join('');
+      const wide = (i === total - 1 && total % 2 === 1) ? ' wide' : '';
       return (
-        '<button type="button" class="rcard tone-' + r.tone + '" data-goto="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 방 상세 보기">' +
+        '<button type="button" class="rcard tone-' + r.tone + wide + '" data-goto="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 방 상세 보기">' +
           '<span class="rhead">' +
             '<span class="rchip" aria-hidden="true">' + r.emoji + '</span>' +
             '<span class="rname">' + esc(r.name) + '</span>' +
@@ -324,7 +274,7 @@
           '<span class="rbtn">상세 보기 <i aria-hidden="true">→</i></span>' +
         '</button>'
       );
-    }).join('') + goalCardHTML();
+    }).join('');
   }
 
   /* 히어로 배너 왼쪽 아래 — 이번 달 TO-DO 고정 메모지 */
@@ -382,49 +332,36 @@
   }
   function saveGoals(items) { write('goals', items); }
 
-  function goalCardHTML() {
-    const lines = GOAL_PERIODS.map((p) => {
-      const list = loadGoals().filter((g) => g.period === p.id);
-      const g = list.filter((x) => !x.done)[0] || list[0] || null;
-      const cls = g ? (g.done ? ' is-done' : '') : ' none';
-      return '<span class="rline goal"><i class="gchip">' + p.label + '</i>' +
-        '<b class="gtext' + cls + '">' + esc(g ? g.text : '아직 비어 있어요') + '</b></span>';
-    }).join('');
-    return (
-      '<button type="button" class="rcard tone-goal" data-goto="goals" aria-label="목표 상세 보기">' +
-        '<span class="rhead">' +
-          '<span class="rchip" aria-hidden="true">🎯</span>' +
-          '<span class="rname">목표</span>' +
-        '</span>' +
-        '<span class="rlines goal-lines">' + lines + '</span>' +
-        '<span class="rbtn">상세 보기 <i aria-hidden="true">→</i></span>' +
-      '</button>'
-    );
-  }
-
   function goalRows(p) {
     const items = loadGoals().filter((g) => g.period === p);
-    if (!items.length) return '<div class="empty">아직 적어둔 목표가 없어요.</div>';
+    if (!items.length) return '<div class="empty gempty">아직 없어요.</div>';
     return items.map((g) =>
-      '<div class="row' + (g.done ? ' is-done' : '') + '">' +
+      '<div class="row goalrow' + (g.done ? ' is-done' : '') + '">' +
         '<button type="button" class="ck' + (g.done ? ' on' : '') + '" data-ck data-key="goals" data-id="' + esc(g.id) + '" aria-pressed="' + (!!g.done) + '" aria-label="완료 표시">' + checkSVG() + '</button>' +
         '<span class="row-text' + (g.done ? ' done' : '') + '">' + esc(g.text) + '</span>' +
+        '<button type="button" class="gedit" data-goaledit="' + esc(g.id) + '" aria-label="목표 수정">✎</button>' +
         '<button type="button" class="del" data-del data-key="goals" data-id="' + esc(g.id) + '" aria-label="삭제">✕</button>' +
       '</div>'
     ).join('');
   }
 
-  function goalsHTML() {
-    return GOAL_PERIODS.map((p) =>
-      '<div class="group">' +
-        '<div class="group-head"><span>' + p.label + ' 목표</span></div>' +
-        goalRows(p.id) +
-        '<form class="add" data-addgoal="' + p.id + '">' +
-          '<input name="text" placeholder="' + p.label + ' 목표 한 줄" maxlength="90" autocomplete="off" aria-label="' + p.label + ' 목표">' +
-          '<button type="submit">추가</button>' +
-        '</form>' +
-      '</div>'
-    ).join('');
+  function goalGroupHTML(p) {
+    return '<div class="goalgroup" data-period="' + p.id + '">' +
+      '<div class="gghead"><span class="ggdot" aria-hidden="true"></span>' + p.label + ' 목표</div>' +
+      '<div class="gglist" id="goallist-' + p.id + '">' + goalRows(p.id) + '</div>' +
+      '<form class="add gadd" data-addgoal="' + p.id + '">' +
+        '<input name="text" placeholder="' + p.label + ' 목표 한 줄" maxlength="90" autocomplete="off" aria-label="' + p.label + ' 목표">' +
+        '<button type="submit">추가</button>' +
+      '</form>' +
+    '</div>';
+  }
+
+  function goalsHTML() { return GOAL_PERIODS.map(goalGroupHTML).join(''); }
+  function renderGoalLists() {
+    GOAL_PERIODS.forEach((p) => {
+      const el = $('#goallist-' + p.id);
+      if (el) el.innerHTML = goalRows(p.id);
+    });
   }
   function renderGoals() {
     const host = $('#goalsBody');
@@ -546,7 +483,17 @@
 
   /* 방마다 — 그 방의 지금 상태 한두 줄 */
   function roomBubbleHTML(room) {
-    const lines = (room.bubble || []).map((t) => String(t).replace(/\{\{day\}\}/g, todayName()));
+    let lines = (room.bubble || []).map((t) => String(t).replace(/\{\{day\}\}/g, todayName()));
+    if (room.id === 'routine') {
+      const list = routineTodayList();
+      const done = list.filter((rt) => routineDone(rt.id)).length;
+      lines = [
+        list.length
+          ? (done >= list.length ? '오늘 루틴 ' + list.length + '개를 다 했어요!' : '오늘 루틴 ' + list.length + '개 중 ' + done + '개 했어요.')
+          : '오늘 도는 루틴은 없어요. 아래에서 새 루틴을 추가할 수 있어요.',
+        '일정 탭의 반복 루틴과 같은 목록이에요. 체크는 그날 하루짜리로 남아요.'
+      ];
+    }
     if (!lines.length) return '';
     return faceHTML() + '<div class="btext">' + lines.map((t, i) =>
       '<p class="bline' + (i === 0 ? ' bmain' : '') + '">' + esc(t) + '</p>'
@@ -751,17 +698,22 @@
 
   function schedRow(it, kind) {
     const storeKey = kind === 'routine' ? 'routine' : 'schedule';
+    const isRt = kind === 'routine';
+    const done = isRt ? routineDone(it.id) : !!it.done;
     const d = dayDiff(it.date);
-    const badge = kind === 'routine'
+    const badge = isRt
       ? '<span class="badge tone-blue">' + esc(it.when || '매번') + '</span>'
       : (it.date ? '<span class="badge tone-' + (it.tone || 'purple') + (d !== null && d < 0 ? ' faded' : '') + '">' + esc(ddLabel(it.date)) + '</span>' : '');
-    const meta = kind === 'routine'
+    const meta = isRt
       ? (it.note ? '<div class="row-meta">' + esc(it.note) + '</div>' : '')
       : '<div class="row-meta">' + esc(it.when || niceDate(it.date)) + '</div>';
-    const note = (kind !== 'routine' && it.note) ? '<div class="row-note">' + esc(it.note) + '</div>' : '';
+    const note = (!isRt && it.note) ? '<div class="row-note">' + esc(it.note) + '</div>' : '';
+    const ckAttrs = isRt
+      ? ' data-rtck="' + esc(it.id) + '" data-rtdate="' + todayStr() + '"'
+      : ' data-ck data-key="' + storeKey + '" data-id="' + esc(it.id) + '"';
     return (
-      '<div class="row' + (it.done ? ' is-done' : '') + '">' +
-        '<button type="button" class="ck' + (it.done ? ' on' : '') + '" data-ck data-key="' + storeKey + '" data-id="' + esc(it.id) + '" aria-pressed="' + (!!it.done) + '" aria-label="완료 표시">' + checkSVG() + '</button>' +
+      '<div class="row' + (done ? ' is-done' : '') + '">' +
+        '<button type="button" class="ck' + (done ? ' on' : '') + '"' + ckAttrs + ' aria-pressed="' + (!!done) + '" aria-label="완료 표시">' + checkSVG() + '</button>' +
         '<div class="grow">' +
           '<div class="row-top"><span class="row-title">' + esc(it.text) + '</span>' + badge + '</div>' +
           meta + note +
@@ -807,6 +759,196 @@
     if (host) host.innerHTML = schedHTML();
   }
 
+  /* ── 루틴 (매일 · 요일 반복 — 일정 탭의 반복 루틴과 같은 목록) ── */
+  const DAY_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
+  const RT_SLOTS = [
+    { id: 'morning', label: '아침' },
+    { id: 'day', label: '낮' },
+    { id: 'evening', label: '저녁' }
+  ];
+  const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+  let routineDate = todayStr();
+
+  function parseRoutineDays(when) {
+    const s = String(when || '');
+    if (!s || /매일/.test(s)) return ALL_DAYS.slice();
+    const clean = s.replace(/요일/g, '');
+    const found = [];
+    DAY_LABEL.forEach((ch, dow) => { if (clean.indexOf(ch) >= 0 && found.indexOf(dow) < 0) found.push(dow); });
+    return found.length ? found : ALL_DAYS.slice();
+  }
+  function routineDays(rt) {
+    if (Array.isArray(rt.days) && rt.days.length) return rt.days.slice();
+    return parseRoutineDays(rt.when);
+  }
+  function routineSlot(rt) {
+    if (rt.slot) return rt.slot;
+    const m = String(rt.when || '').match(/(\d{1,2}):(\d{2})/);
+    if (m) {
+      const h = Number(m[1]);
+      if (h < 11) return 'morning';
+      if (h < 17) return 'day';
+      return 'evening';
+    }
+    return 'day';
+  }
+  function routineLabel(days, time) {
+    const d = (days && days.length ? days : ALL_DAYS).slice();
+    let label;
+    if (d.length === 7) label = '매일';
+    else if (d.length === 5 && [1, 2, 3, 4, 5].every((x) => d.indexOf(x) >= 0)) label = '평일';
+    else if (d.length === 2 && d.indexOf(0) >= 0 && d.indexOf(6) >= 0) label = '주말';
+    else label = [1, 2, 3, 4, 5, 6, 0].filter((x) => d.indexOf(x) >= 0).map((x) => DAY_LABEL[x]).join('·');
+    return label + (time ? ' ' + time : '');
+  }
+  function routineLog() { return read('routineLog', []) || []; }
+  function routineDone(id, date) {
+    const d = date || todayStr();
+    return routineLog().some((x) => x && x.id === id && x.d === d);
+  }
+  function toggleRoutineDone(id, date) {
+    const d = date || todayStr();
+    const all = routineLog();
+    const has = all.some((x) => x && x.id === id && x.d === d);
+    const kept = all.filter((x) => x && !(x.id === id && x.d === d));
+    if (!has) kept.push({ id: id, d: d });
+    write('routineLog', kept.slice(-800));
+  }
+  function routineTodayList(date) {
+    const d = date || todayStr();
+    const dow = new Date(d2t(d)).getDay();
+    return loadSchedule('routine').filter((rt) => routineDays(rt).indexOf(dow) >= 0);
+  }
+  function routineBadge() {
+    const list = routineTodayList();
+    if (!list.length) return '오늘 없음';
+    return list.filter((rt) => routineDone(rt.id)).length + '/' + list.length;
+  }
+
+  function routineRowHTML(rt, date) {
+    const done = routineDone(rt.id, date);
+    return (
+      '<div class="row' + (done ? ' is-done' : '') + '">' +
+        '<button type="button" class="ck' + (done ? ' on' : '') + '" data-rtck="' + esc(rt.id) + '" data-rtdate="' + esc(date) + '" aria-pressed="' + done + '" aria-label="오늘 루틴 완료 표시">' + checkSVG() + '</button>' +
+        '<div class="grow">' +
+          '<div class="row-top"><span class="row-title">' + esc(rt.text) + '</span>' +
+            '<span class="badge tone-' + esc(rt.tone || 'blue') + '">' + esc(rt.when || '매일') + '</span></div>' +
+          (rt.note ? '<div class="row-meta">' + esc(rt.note) + '</div>' : '') +
+        '</div>' +
+        '<button type="button" class="del" data-rtdel="' + esc(rt.id) + '" aria-label="루틴 삭제">✕</button>' +
+      '</div>'
+    );
+  }
+
+  function routineTodayHTML() {
+    const today = todayStr();
+    const date = routineDate > today ? today : routineDate;
+    const list = routineTodayList(date);
+    const doneN = list.filter((rt) => routineDone(rt.id, date)).length;
+    const head =
+      '<div class="rtbar">' +
+        '<button type="button" class="rtnav" data-rtrprev aria-label="이전 날">‹</button>' +
+        '<span class="rtdate">' + esc(date === today ? '오늘 · ' + niceDate(date) : niceDate(date)) + '</span>' +
+        '<button type="button" class="rtnav" data-rtrnext aria-label="다음 날"' + (date >= today ? ' disabled' : '') + '>›</button>' +
+        (date !== today ? '<button type="button" class="rttoday" data-rttoday>오늘로</button>' : '') +
+        (list.length ? '<span class="rtdone">' + doneN + '/' + list.length + ' 완료</span>' : '') +
+      '</div>';
+    if (!list.length) {
+      return head + '<div class="empty">이 날에 도는 루틴이 없어요. 아래에서 추가하면 매일·요일 반복으로 여기에 나와요.</div>';
+    }
+    const groups = RT_SLOTS.map((slot) => {
+      const items = list.filter((rt) => routineSlot(rt) === slot.id);
+      if (!items.length) return '';
+      return '<div class="rtgroup"><div class="rtgh">' + slot.label + '</div>' +
+        items.map((rt) => routineRowHTML(rt, date)).join('') + '</div>';
+    }).join('');
+    return head + groups;
+  }
+
+  function weekStartOf(dateStr) {
+    const t = d2t(dateStr);
+    const off = (new Date(t).getDay() + 6) % 7;   // 월요일 시작
+    return t2d(t - off * 86400000);
+  }
+
+  function routineWeekHTML() {
+    const today = todayStr();
+    const start = weekStartOf(today);
+    const days = [];
+    for (let i = 0; i < 7; i++) days.push(addDays(start, i));
+    const list = loadSchedule('routine');
+    if (!list.length) return '<div class="empty">루틴을 추가하면 이번 주 흐름이 여기에 보여요.</div>';
+    const head = '<div class="wk-row wk-head"><span class="wk-name"></span>' +
+      days.map((d) =>
+        '<span class="wk-d' + (d === today ? ' is-today' : '') + '">' + DAY_LABEL[new Date(d2t(d)).getDay()] + '</span>'
+      ).join('') + '</div>';
+    const cellsFor = (rt) => days.map((d) => {
+      const dow = new Date(d2t(d)).getDay();
+      const on = routineDays(rt).indexOf(dow) >= 0;
+      const done = on && routineDone(rt.id, d);
+      const cls = 'wk-c' + (on ? ' on' : '') + (done ? ' done' : '') + (d === today ? ' today' : '');
+      if (!on) return '<span class="' + cls + '" aria-hidden="true"></span>';
+      const label = rt.text + ' · ' + niceDate(d) + ' ' + (done ? '완료' : '체크');
+      return '<button type="button" class="' + cls + '" data-rtck="' + esc(rt.id) + '" data-rtdate="' + esc(d) + '" aria-pressed="' + done + '" aria-label="' + esc(label) + '"><i></i></button>';
+    }).join('');
+    const rows = list.map((rt) =>
+      '<div class="wk-row"><span class="wk-name">' + esc(rt.text) + '</span>' + cellsFor(rt) + '</div>'
+    ).join('');
+    let due = 0, done = 0;
+    list.forEach((rt) => days.forEach((d) => {
+      if (d > today) return;
+      if (routineDays(rt).indexOf(new Date(d2t(d)).getDay()) < 0) return;
+      due += 1;
+      if (routineDone(rt.id, d)) done += 1;
+    }));
+    return '<div class="wk">' + head + rows + '</div>' +
+      '<p class="wknote">이번 주 ' + Math.min(done, due) + '/' + due + ' 완료 · 점을 눌러 그날 체크도 채울 수 있어요.</p>';
+  }
+
+  function automationHTML() {
+    const list = D.automations || [];
+    if (!list.length) return '<div class="empty">등록된 자동화 알림이 없어요.</div>';
+    const row = (a) =>
+      '<div class="autorow' + (a.on ? '' : ' is-off') + '">' +
+        '<span class="autoic" aria-hidden="true">' + a.icon + '</span>' +
+        '<span class="autotext">' + esc(a.text) + '</span>' +
+        '<span class="autowhen">' + esc(a.when) + '</span>' +
+        '<span class="autostate' + (a.on ? ' on' : '') + '">' + (a.on ? '켜짐' : '일시정지') + '</span>' +
+      '</div>';
+    const on = list.filter((a) => a.on);
+    const off = list.filter((a) => !a.on);
+    return '<div class="autolist">' +
+      '<div class="autogroup">켜져 있는 알림<span>' + on.length + '개</span></div>' + on.map(row).join('') +
+      (off.length ? '<div class="autogroup">일시정지<span>' + off.length + '개</span></div>' + off.map(row).join('') : '') +
+      '</div>' +
+      '<p class="autonote">2026-12-01 기준이에요. 끄거나 켜려면 고봉이에게 말해 주세요.</p>';
+  }
+
+  function routineFormHTML() {
+    const dayOpts = [
+      { v: 'daily', l: '매일' }, { v: 'weekday', l: '평일 (월~금)' }, { v: 'weekend', l: '주말 (토·일)' },
+      { v: '1', l: '매주 월' }, { v: '2', l: '매주 화' }, { v: '3', l: '매주 수' },
+      { v: '4', l: '매주 목' }, { v: '5', l: '매주 금' }, { v: '6', l: '매주 토' }, { v: '0', l: '매주 일' }
+    ];
+    return '<form class="add rtfadd" data-addroutine>' +
+      '<input name="text" placeholder="루틴 이름 (예: 저녁 영양제 챙기기)" maxlength="90" autocomplete="off" aria-label="루틴 이름">' +
+      '<div class="srow">' +
+        '<select name="slot" aria-label="시간대">' + RT_SLOTS.map((s) => '<option value="' + s.id + '"' + (s.id === 'day' ? ' selected' : '') + '>' + s.label + '</option>').join('') + '</select>' +
+        '<select name="days" aria-label="반복">' + dayOpts.map((o) => '<option value="' + o.v + '"' + (o.v === 'daily' ? ' selected' : '') + '>' + o.l + '</option>').join('') + '</select>' +
+        '<input type="time" name="time" aria-label="시간 (선택)">' +
+        '<button type="submit">추가</button>' +
+      '</div>' +
+    '</form>';
+  }
+
+  function renderRoutine() {
+    const t = $('#routineTodayBody');
+    if (t) t.innerHTML = routineTodayHTML();
+    const w = $('#routineWeekBody');
+    if (w) w.innerHTML = routineWeekHTML();
+    renderHome();
+  }
+
   /* ── 방 ── */
   function checkSVG() {
     return '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 8.6 6.3 12 13 4.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -839,88 +981,11 @@
     }).join('');
   }
 
-  /* ── 레시피 카드 ── */
-  function recipesHTML(part) {
-    const id = part.recipes.id;
-    const items = loadRecipes(id);
-    if (!items.length) return '<div class="list"><div class="empty">아직 저장한 레시피가 없어요. 아래에 링크와 함께 붙여두세요.</div></div>';
-    return '<div class="list">' + items.map((it) =>
-      '<div class="row' + (it.done ? ' is-done' : '') + '">' +
-        '<button type="button" class="ck' + (it.done ? ' on' : '') + '" data-ck data-key="recipe.' + id + '" data-id="' + esc(it.id) + '" aria-pressed="' + (!!it.done) + '" aria-label="해봤어요 표시">' + checkSVG() + '</button>' +
-        '<div class="grow">' +
-          '<div class="row-top">' +
-            (it.url
-              ? '<a class="row-title reclink" href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + ' ↗</a>'
-              : '<span class="row-title">' + esc(it.title) + '</span>') +
-            (it.done ? '<span class="badge tone-green">해봄</span>' : '') +
-          '</div>' +
-          (it.note ? '<div class="row-meta">' + esc(it.note) + '</div>' : '') +
-        '</div>' +
-        '<button type="button" class="del" data-del data-key="recipe.' + id + '" data-id="' + esc(it.id) + '" aria-label="삭제">✕</button>' +
-      '</div>'
-    ).join('') + '</div>';
-  }
-  function recipeFormHTML(part) {
-    const def = part.recipes;
-    return (
-      '<form class="add recadd" data-addrecipe="' + def.id + '">' +
-        '<input name="title" placeholder="' + esc(def.placeholder || '레시피 이름') + '" maxlength="90" autocomplete="off" aria-label="레시피 이름">' +
-        '<div class="srow">' +
-          '<input name="url" type="text" inputmode="url" placeholder="링크 붙여넣기 (선택)" maxlength="400" autocomplete="off" aria-label="레시피 링크">' +
-          '<input name="note" placeholder="메모 (선택)" maxlength="90" autocomplete="off" aria-label="레시피 메모">' +
-          '<button type="submit">저장</button>' +
-        '</div>' +
-      '</form>'
-    );
-  }
   function shortcutsHTML(part) {
     if (!(part.shortcuts || []).length) return '';
     return '<div class="linkrow scrow">' + part.shortcuts.map((s) =>
       '<a class="linkbtn' + (s.strong ? ' strong' : '') + '" href="' + esc(s.href) + '" target="_blank" rel="noopener">' + esc(s.label) + ' ↗</a>'
     ).join('') + '</div>';
-  }
-
-  /* ── 일주일 식단 ── */
-  function mealHTML(part) {
-    const def = part.meal;
-    const id = def.id;
-    const st = loadMeal(id);
-    const chips = def.styles.map((s) =>
-      '<button type="button" class="mchip' + (s.id === st.style ? ' on' : '') + '" data-mealstyle="' + esc(s.id) + '" data-mealid="' + esc(id) + '" aria-pressed="' + (s.id === st.style) + '">' + esc(s.label) + '</button>'
-    ).join('');
-    const today = todayName();
-    const rows = MEAL_DAYS.map((day) => {
-      const p = st.plan[day];
-      const cell = (k) => {
-        const label = day + '요일 ' + (k === 'b' ? '아침' : '저녁');
-        if (st.edit) {
-          return '<td><input class="mcedit" data-mealtext data-mealid="' + esc(id) + '" data-meal="' + day + '|' + k + '" value="' + esc(p[k]) + '" maxlength="60" autocomplete="off" aria-label="' + esc(label) + ' 직접 쓰기"></td>';
-        }
-        return '<td><button type="button" class="mcell" data-meal="' + day + '|' + k + '" data-mealid="' + esc(id) + '" aria-label="' + esc(label) + ' 바꾸기" title="누르면 다른 메뉴로 바뀌어요">' + esc(p[k]) + '</button></td>';
-      };
-      return '<tr' + (day === today ? ' class="is-today"' : '') + '><th scope="row">' + day + (day === today ? '<i>오늘</i>' : '') + '</th>' + cell('b') + cell('d') + '</tr>';
-    }).join('');
-    return (
-      '<div class="mealchips">' + chips + '</div>' +
-      '<div class="mealbar">' +
-        '<button type="button" class="mealgen" data-mealgen="' + esc(id) + '">일주일 식단 새로 짜기</button>' +
-        '<button type="button" class="mealedit' + (st.edit ? ' on' : '') + '" data-mealedit="' + esc(id) + '" aria-pressed="' + st.edit + '">' + (st.edit ? '수정 끝내기' : '직접 수정') + '</button>' +
-      '</div>' +
-      '<div class="tablewrap"><table class="diet mealtable">' +
-        '<thead><tr><th>요일</th><th>아침</th><th>저녁</th></tr></thead>' +
-        '<tbody>' + rows + '</tbody>' +
-      '</table></div>' +
-      '<p class="mealnote">칸을 누르면 같은 스타일의 다른 메뉴로 바뀌어요 · 버튼 한 번이면 일주일이 새로 채워져요.</p>'
-    );
-  }
-  function renderMeal(id) {
-    const host = $('#mealBody-' + id);
-    const part = (function () {
-      let found = null;
-      D.rooms.forEach((r) => r.parts.forEach((p) => { if (p.meal && p.meal.id === id) found = p; }));
-      return found;
-    })();
-    if (host && part) host.innerHTML = mealHTML(part);
   }
 
   function partHTML(room, part) {
@@ -952,26 +1017,28 @@
     }
     const body = part.cycle
       ? '<div id="cycleBody">' + cycleHTML() + '</div>'
-      : (part.meal
-        ? '<div id="mealBody-' + esc(part.meal.id) + '">' + mealHTML(part) + '</div>'
-        : (part.recipes
-          ? recipesHTML(part) + recipeFormHTML(part)
-          : (part.list
-            ? '<div class="list">' + listRows(part.list.id) + '</div>' +
-              '<form class="add" data-addlist="' + part.list.id + '">' +
-                '<input name="text" placeholder="' + esc(part.list.placeholder || '새 항목') + '" maxlength="140" autocomplete="off" aria-label="' + esc(part.title) + ' 항목 추가">' +
-                '<button type="submit">추가</button>' +
-              '</form>'
-            : (part.statusList
-              ? '<div class="list">' + statusRows(part.statusList) + '</div>' +
-                '<form class="add" data-addstatus="' + part.statusList.id + '">' +
-                  '<input name="text" placeholder="' + esc(part.statusList.placeholder || '새 항목') + '" maxlength="140" autocomplete="off" aria-label="' + esc(part.title) + ' 추가">' +
+      : (part.routineToday
+        ? '<div id="routineTodayBody">' + routineTodayHTML() + '</div>' + routineFormHTML()
+        : (part.routineWeek
+          ? '<div id="routineWeekBody">' + routineWeekHTML() + '</div>'
+          : (part.automation
+            ? '<div id="routineAutoBody">' + automationHTML() + '</div>'
+            : (part.list
+              ? '<div class="list">' + listRows(part.list.id) + '</div>' +
+                '<form class="add" data-addlist="' + part.list.id + '">' +
+                  '<input name="text" placeholder="' + esc(part.list.placeholder || '새 항목') + '" maxlength="140" autocomplete="off" aria-label="' + esc(part.title) + ' 항목 추가">' +
                   '<button type="submit">추가</button>' +
                 '</form>'
-              : ''))));
+              : (part.statusList
+                ? '<div class="list">' + statusRows(part.statusList) + '</div>' +
+                  '<form class="add" data-addstatus="' + part.statusList.id + '">' +
+                    '<input name="text" placeholder="' + esc(part.statusList.placeholder || '새 항목') + '" maxlength="140" autocomplete="off" aria-label="' + esc(part.title) + ' 추가">' +
+                    '<button type="submit">추가</button>' +
+                  '</form>'
+                : '')))));
 
     return (
-      '<article class="card part' + ((part.table || part.cycle || part.meal) ? ' wide' : '') + '" data-part-id="' + key + '" id="' + key + '">' +
+      '<article class="card part' + ((part.table || part.cycle || part.routineToday || part.routineWeek || part.automation) ? ' wide' : '') + '" data-part-id="' + key + '" id="' + key + '">' +
         '<header class="part-head">' +
           '<span class="icon tone-' + (part.tone || room.tone) + '">' + (part.icon || room.emoji) + '</span>' +
           '<div class="part-title"><h3>' + esc(part.title) + '</h3>' + meta + '</div>' +
@@ -1006,14 +1073,6 @@
         if (part.list) loadList(part.list.id).forEach((it) => idx.push({ tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · ' + part.title, text: it.text, kind: '메모' }));
         if (part.statusList) loadStatus(part.statusList.id).forEach((it) => idx.push({ tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · ' + part.title, text: it.text, kind: '블로그' }));
         if (part.books) part.books.forEach((b) => idx.push({ tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · 관심도서', text: b, kind: '도서' }));
-        if (part.recipes) loadRecipes(part.recipes.id).forEach((it) => idx.push({ tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · ' + part.title, text: it.title + ' ' + (it.note || ''), kind: '레시피' }));
-        if (part.meal) {
-          const ms = loadMeal(part.meal.id);
-          idx.push({
-            tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · 일주일 식단',
-            text: MEAL_DAYS.map((d) => d + '요일 ' + ms.plan[d].b + ' ' + ms.plan[d].d).join(' '), kind: '식단'
-          });
-        }
         (part.meta || []).forEach((m) => idx.push({ tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · ' + part.title, text: m, kind: '정보' }));
       });
     });
@@ -1069,7 +1128,7 @@
     roomsHost();
     $$('.tab').forEach((sec) => sec.classList.toggle('is-on', sec.id === 'tab-' + tabId));
     $$('.bnav').forEach((b) => {
-      const on = b.dataset.goto === tabId || (b.dataset.goto === 'office' && (tabId === 'goals' || D.rooms.some((r) => r.id === tabId)));
+      const on = b.dataset.goto === tabId || (b.dataset.goto === 'office' && D.rooms.some((r) => r.id === tabId));
       b.classList.toggle('is-on', on);
     });
     const panel = $('#searchPanel');
@@ -1162,89 +1221,80 @@
     }
   });
 
+  /* ── 루틴 방 · 목표 수정 ── */
+  document.addEventListener('click', (e) => {
+    const nav = e.target.closest('[data-rtrprev],[data-rtrnext],[data-rttoday]');
+    if (nav) {
+      const today = todayStr();
+      if (nav.hasAttribute('data-rttoday')) routineDate = today;
+      else if (nav.hasAttribute('data-rtrprev')) routineDate = addDays(routineDate > today ? today : routineDate, -1);
+      else {
+        const next = addDays(routineDate, 1);
+        if (next > today) return;
+        routineDate = next;
+      }
+      const host = $('#routineTodayBody');
+      if (host) host.innerHTML = routineTodayHTML();
+      return;
+    }
+
+    const rtck = e.target.closest('[data-rtck]');
+    if (rtck) {
+      toggleRoutineDone(rtck.dataset.rtck, rtck.dataset.rtdate);
+      renderRoutine();
+      renderSched();
+      return;
+    }
+
+    const rtdel = e.target.closest('[data-rtdel]');
+    if (rtdel) {
+      write('routine', loadSchedule('routine').filter((it) => it.id !== rtdel.dataset.rtdel));
+      renderRoutine();
+      renderSched();
+      return;
+    }
+
+    const ge = e.target.closest('[data-goaledit]');
+    if (ge) {
+      const id = ge.dataset.goaledit;
+      const row = ge.closest('.row');
+      const span = row && row.querySelector('.row-text');
+      const cur = loadGoals().filter((g) => g.id === id)[0];
+      if (!row || !span || !cur) return;
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'goaledit';
+      input.maxLength = 90;
+      input.value = cur.text;
+      input.setAttribute('aria-label', '목표 수정');
+      span.parentNode.replaceChild(input, span);
+      input.focus();
+      input.select();
+      let closed = false;
+      const finish = (save) => {
+        if (closed) return;
+        closed = true;
+        const v = input.value.trim();
+        if (save && v && v !== cur.text) {
+          saveGoals(loadGoals().map((g) => g.id === id ? Object.assign({}, g, { text: v }) : g));
+        }
+        renderGoalLists();
+      };
+      input.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') { ev.preventDefault(); finish(true); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
+      });
+      input.addEventListener('blur', () => finish(true));
+      return;
+    }
+  });
+
   document.addEventListener('change', (e) => {
     if (e.target.matches('[data-cycsched]')) {
       const c = loadCycle();
       c.showInSchedule = !!e.target.checked;
       saveCycle(c);
       renderSched();
-    }
-    if (e.target.matches('[data-mealtext]')) {
-      const id = e.target.dataset.mealid;
-      const cellKey = String(e.target.dataset.meal || '').split('|');
-      if (!id || !cellKey[0] || !cellKey[1]) return;
-      const st = loadMeal(id);
-      st.plan[cellKey[0]][cellKey[1]] = e.target.value.slice(0, 60);
-      saveMeal(id, st);
-      renderHome();
-    }
-  });
-
-  /* ── 요리 방: 식단 스타일 · 새로 짜기 · 칸 바꾸기 · 직접 수정 ── */
-  document.addEventListener('click', (e) => {
-    const style = e.target.closest('[data-mealstyle]');
-    if (style) {
-      const id = style.dataset.mealid;
-      const st = loadMeal(id);
-      const next = style.dataset.mealstyle;
-      if (st.style !== next) {
-        st.style = next;
-        st.plan = buildMealPlan(MEALS[id], next);
-      }
-      saveMeal(id, st);
-      renderMeal(id);
-      renderHome();
-      return;
-    }
-    const gen = e.target.closest('[data-mealgen]');
-    if (gen) {
-      const id = gen.dataset.mealgen;
-      const st = loadMeal(id);
-      st.plan = buildMealPlan(MEALS[id], st.style);
-      saveMeal(id, st);
-      renderMeal(id);
-      renderHome();
-      const host = $('#mealBody-' + id);
-      const table = host && host.querySelector('.mealtable');
-      if (table) {
-        table.classList.remove('just-made');
-        void table.offsetWidth;
-        table.classList.add('just-made');
-      }
-      return;
-    }
-    const edit = e.target.closest('[data-mealedit]');
-    if (edit) {
-      const id = edit.dataset.mealedit;
-      const st = loadMeal(id);
-      st.edit = !st.edit;
-      saveMeal(id, st);
-      renderMeal(id);
-      renderHome();
-      const host = $('#mealBody-' + id);
-      const first = host && host.querySelector('.mcedit');
-      if (first) first.focus();
-      return;
-    }
-    const cell = e.target.closest('.mcell[data-meal]');
-    if (cell) {
-      const id = cell.dataset.mealid;
-      const set = String(cell.dataset.meal || '').split('|');
-      const day = set[0], k = set[1];
-      if (!day || !k) return;
-      const st = loadMeal(id);
-      const def = mealStyle(MEALS[id], st.style);
-      const pool = (k === 'b' ? def.breakfast : def.dinner) || [];
-      const cur = st.plan[day][k];
-      const others = pool.filter((m) => m !== cur);
-      if (others.length) st.plan[day][k] = others[Math.floor(Math.random() * others.length)];
-      saveMeal(id, st);
-      renderHome();
-      cell.textContent = st.plan[day][k];
-      cell.classList.remove('pop');
-      void cell.offsetWidth;
-      cell.classList.add('pop');
-      return;
     }
   });
 
@@ -1281,25 +1331,9 @@
           if (txt) txt.classList.toggle('done');
           grow.classList.toggle('is-done');
         }
-        renderHome();
         return;
       }
-      if (key.indexOf('recipe.') === 0) {
-        const rid = key.slice(7);
-        saveRecipes(rid, loadRecipes(rid).map((it) => it.id === id ? Object.assign({}, it, { done: !it.done }) : it));
-        ck.classList.toggle('on'); ck.setAttribute('aria-pressed', ck.classList.contains('on'));
-        const row = ck.closest('.row');
-        if (row) {
-          row.classList.toggle('is-done');
-          const top = row.querySelector('.row-top');
-          const old = top && top.querySelector('.badge');
-          if (old) old.parentNode.removeChild(old);
-          if (ck.classList.contains('on') && top) top.insertAdjacentHTML('beforeend', '<span class="badge tone-green">해봄</span>');
-        }
-        renderHome();
-        return;
-      }
-      const kind = key; // 'schedule' | 'routine'
+      const kind = key; // 'schedule'
       const items = loadSchedule(kind).map((it) => it.id === id ? Object.assign({}, it, { done: !it.done }) : it);
       write(kind, items);
       renderSched();
@@ -1312,23 +1346,6 @@
       if (key === 'goals') {
         saveGoals(loadGoals().filter((it) => it.id !== id));
         renderGoals();
-        renderHome();
-        return;
-      }
-      if (key.indexOf('recipe.') === 0) {
-        const rid = key.slice(7);
-        saveRecipes(rid, loadRecipes(rid).filter((it) => it.id !== id));
-        const hostR = del.closest('.list');
-        if (hostR) {
-          const part = del.closest('.part');
-          const defPart = (function () {
-            let found = null;
-            D.rooms.forEach((r) => r.parts.forEach((p) => { if (p.recipes && p.recipes.id === rid) found = p; }));
-            return found;
-          })();
-          if (part && defPart) hostR.outerHTML = recipesHTML(defPart);
-        }
-        renderHome();
         return;
       }
       if (key.indexOf('list.') === 0) {
@@ -1371,29 +1388,6 @@
 
   document.addEventListener('submit', (e) => {
     const form = e.target;
-    if (form.matches('[data-addrecipe]')) {
-      e.preventDefault();
-      const id = form.dataset.addrecipe;
-      const titleInput = form.querySelector('input[name="title"]');
-      const urlInput = form.querySelector('input[name="url"]');
-      const noteInput = form.querySelector('input[name="note"]');
-      const title = titleInput.value.trim();
-      let url = (urlInput.value || '').trim();
-      if (!title) { titleInput.focus(); return; }
-      if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
-      saveRecipes(id, loadRecipes(id).concat([{ id: uid(), title: title, url: url, note: noteInput.value.trim(), done: false }]));
-      titleInput.value = ''; urlInput.value = ''; noteInput.value = '';
-      const part = (function () {
-        let found = null;
-        D.rooms.forEach((r) => r.parts.forEach((p) => { if (p.recipes && p.recipes.id === id) found = p; }));
-        return found;
-      })();
-      const host = form.parentElement.querySelector('.list');
-      if (host && part) host.outerHTML = recipesHTML(part);
-      renderHome();
-      titleInput.focus();
-      return;
-    }
     if (form.matches('[data-addgoal]')) {
       e.preventDefault();
       const period = form.dataset.addgoal;
@@ -1402,8 +1396,30 @@
       if (!text) { input.focus(); return; }
       saveGoals(loadGoals().concat([{ id: uid(), period: period, text: text, done: false }]));
       input.value = '';
-      renderGoals();
-      renderHome();
+      renderGoalLists();
+      input.focus();
+      return;
+    }
+    if (form.matches('[data-addroutine]')) {
+      e.preventDefault();
+      const input = form.querySelector('[name="text"]');
+      const text = input.value.trim();
+      if (!text) { input.focus(); return; }
+      const slot = form.querySelector('[name="slot"]').value;
+      const dv = form.querySelector('[name="days"]').value;
+      const time = form.querySelector('[name="time"]').value || '';
+      let days = ALL_DAYS.slice();
+      if (dv === 'weekday') days = [1, 2, 3, 4, 5];
+      else if (dv === 'weekend') days = [0, 6];
+      else if (dv !== 'daily') days = [Number(dv)];
+      const arr = loadSchedule('routine');
+      arr.push({ id: uid(), text: text, when: routineLabel(days, time), slot: slot, days: days, note: '', done: false });
+      write('routine', arr);
+      input.value = '';
+      form.querySelector('[name="time"]').value = '';
+      routineDate = todayStr();
+      renderRoutine();
+      renderSched();
       input.focus();
       return;
     }
@@ -1549,7 +1565,7 @@
       '<a href="' + esc(l.href) + '" target="_blank" rel="noopener">' + esc(l.label) + ' ↗</a>'
     ).join('');
     const hash = (location.hash || '').replace('#', '');
-    if (hash && (hash === 'office' || hash === 'schedule' || hash === 'todo' || hash === 'goals' || D.rooms.some((r) => r.id === hash))) navigate(hash, '');
+    if (hash && (hash === 'office' || hash === 'schedule' || hash === 'todo' || D.rooms.some((r) => r.id === hash))) navigate(hash, '');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
