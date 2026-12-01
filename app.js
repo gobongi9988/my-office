@@ -332,9 +332,42 @@
   }
   function saveGoals(items) { write('goals', items); }
 
-  function goalRows(p) {
+  /* 홈 카드 — 결과값만 콤팩트하게 (입력창 없이, 항목을 누르면 체크 토글) */
+  function goalChipHTML(g) {
+    return '<button type="button" class="gochip' + (g.done ? ' is-done' : '') + '"' +
+      ' data-ck data-key="goals" data-id="' + esc(g.id) + '"' +
+      ' aria-pressed="' + (!!g.done) + '" aria-label="' + esc(g.text) + (g.done ? ' — 완료 취소' : ' — 완료 표시') + '">' +
+      '<i class="gock" aria-hidden="true">' + (g.done ? '✓' : '') + '</i>' +
+      '<span>' + esc(g.text) + '</span></button>';
+  }
+
+  function homeGoalsHTML() {
+    const all = loadGoals();
+    const sum = $('#goalSum');
+    if (sum) {
+      const done = all.filter((g) => g.done).length;
+      sum.textContent = all.length ? all.length + '개 · ' + done + '개 완료' : '연간 · 월간 · 주간';
+    }
+    if (!all.length) return '<p class="gohint">등록된 목표가 없어요. <b>편집</b>에서 추가해 보세요.</p>';
+    return GOAL_PERIODS.map((p) => {
+      const items = all.filter((g) => g.period === p.id);
+      const shown = items.slice(0, 3);
+      const body = shown.length
+        ? shown.map(goalChipHTML).join('') +
+          (items.length > shown.length ? '<span class="gomore">+' + (items.length - shown.length) + '</span>' : '')
+        : '<span class="gonone">없음</span>';
+      return '<div class="gorow"><em class="goperiod">' + p.label + '</em><div class="gochips">' + body + '</div></div>';
+    }).join('');
+  }
+  function renderHomeGoals() {
+    const host = $('#goalsBody');
+    if (host) host.innerHTML = homeGoalsHTML();
+  }
+
+  /* 목표 관리 화면 — 추가 · 인라인 수정 · 삭제 · 체크 */
+  function manageGoalRows(p) {
     const items = loadGoals().filter((g) => g.period === p);
-    if (!items.length) return '<div class="empty gempty">아직 없어요.</div>';
+    if (!items.length) return '<div class="empty gempty">아직 없어요. 아래에 한 줄 적어 추가해 보세요.</div>';
     return items.map((g) =>
       '<div class="row goalrow' + (g.done ? ' is-done' : '') + '">' +
         '<button type="button" class="ck' + (g.done ? ' on' : '') + '" data-ck data-key="goals" data-id="' + esc(g.id) + '" aria-pressed="' + (!!g.done) + '" aria-label="완료 표시">' + checkSVG() + '</button>' +
@@ -344,28 +377,49 @@
       '</div>'
     ).join('');
   }
-
-  function goalGroupHTML(p) {
+  function manageGroupHTML(p) {
     return '<div class="goalgroup" data-period="' + p.id + '">' +
       '<div class="gghead"><span class="ggdot" aria-hidden="true"></span>' + p.label + ' 목표</div>' +
-      '<div class="gglist" id="goallist-' + p.id + '">' + goalRows(p.id) + '</div>' +
+      '<div class="gglist" id="mglist-' + p.id + '">' + manageGoalRows(p.id) + '</div>' +
       '<form class="add gadd" data-addgoal="' + p.id + '">' +
         '<input name="text" placeholder="' + p.label + ' 목표 한 줄" maxlength="90" autocomplete="off" aria-label="' + p.label + ' 목표">' +
         '<button type="submit">추가</button>' +
       '</form>' +
     '</div>';
   }
-
-  function goalsHTML() { return GOAL_PERIODS.map(goalGroupHTML).join(''); }
-  function renderGoalLists() {
-    GOAL_PERIODS.forEach((p) => {
-      const el = $('#goallist-' + p.id);
-      if (el) el.innerHTML = goalRows(p.id);
-    });
+  function renderManageGoals() {
+    const host = $('#goalsManageBody');
+    if (host) host.innerHTML = GOAL_PERIODS.map(manageGroupHTML).join('');
   }
-  function renderGoals() {
-    const host = $('#goalsBody');
-    if (host) host.innerHTML = goalsHTML();
+  function refreshGoalPeriod(period) {
+    if (period) {
+      const el = document.getElementById('mglist-' + period);
+      if (el) el.innerHTML = manageGoalRows(period);
+    }
+    renderHomeGoals();
+  }
+
+  /* 목표 관리 시트 열기 / 닫기 */
+  let goalSheetOpen = false;
+  function openGoalSheet() {
+    const sheet = $('#goalSheet');
+    if (!sheet) return;
+    renderManageGoals();
+    sheet.hidden = false;
+    goalSheetOpen = true;
+    document.body.classList.add('sheet-open');
+    const c = $('#goalsCloseBtn');
+    if (c) c.focus();
+  }
+  function closeGoalSheet() {
+    const sheet = $('#goalSheet');
+    if (!sheet) return;
+    sheet.hidden = true;
+    goalSheetOpen = false;
+    document.body.classList.remove('sheet-open');
+    renderHomeGoals();
+    const b = $('#goalsEditBtn');
+    if (b) b.focus();
   }
 
   const FACE_SVG =
@@ -1278,7 +1332,7 @@
         if (save && v && v !== cur.text) {
           saveGoals(loadGoals().map((g) => g.id === id ? Object.assign({}, g, { text: v }) : g));
         }
-        renderGoalLists();
+        refreshGoalPeriod(cur.period);
       };
       input.addEventListener('keydown', (ev) => {
         if (ev.key === 'Enter') { ev.preventDefault(); finish(true); }
@@ -1299,6 +1353,10 @@
   });
 
   document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-goalsopen]')) { openGoalSheet(); return; }
+    if (e.target.closest('[data-goalsclose]')) { closeGoalSheet(); return; }
+    if (e.target.id === 'goalSheet') { closeGoalSheet(); return; }
+
     const gotoBtn = e.target.closest('[data-goto]');
     if (gotoBtn) {
       navigate(gotoBtn.dataset.goto, gotoBtn.dataset.part || '');
@@ -1322,15 +1380,9 @@
         return;
       }
       if (key === 'goals') {
+        const cur = loadGoals().filter((it) => it.id === id)[0];
         saveGoals(loadGoals().map((it) => it.id === id ? Object.assign({}, it, { done: !it.done }) : it));
-        ck.classList.toggle('on');
-        ck.setAttribute('aria-pressed', ck.classList.contains('on'));
-        const grow = ck.closest('.row');
-        if (grow) {
-          const txt = grow.querySelector('.row-text');
-          if (txt) txt.classList.toggle('done');
-          grow.classList.toggle('is-done');
-        }
+        refreshGoalPeriod(cur && cur.period);
         return;
       }
       const kind = key; // 'schedule'
@@ -1344,8 +1396,9 @@
     if (del) {
       const key = del.dataset.key, id = del.dataset.id;
       if (key === 'goals') {
+        const cur = loadGoals().filter((it) => it.id === id)[0];
         saveGoals(loadGoals().filter((it) => it.id !== id));
-        renderGoals();
+        refreshGoalPeriod(cur && cur.period);
         return;
       }
       if (key.indexOf('list.') === 0) {
@@ -1396,7 +1449,7 @@
       if (!text) { input.focus(); return; }
       saveGoals(loadGoals().concat([{ id: uid(), period: period, text: text, done: false }]));
       input.value = '';
-      renderGoalLists();
+      refreshGoalPeriod(period);
       input.focus();
       return;
     }
@@ -1513,6 +1566,13 @@
     }
   });
 
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && goalSheetOpen && !e.target.closest('.goaledit')) {
+      e.preventDefault();
+      closeGoalSheet();
+    }
+  });
+
   document.addEventListener('input', (e) => {
     if (e.target.id === 'q') runSearch(e.target.value);
     if (e.target.name === 'kind') {
@@ -1559,7 +1619,7 @@
     renderHome();
     const sb = $('#schedBody');
     if (sb) sb.innerHTML = schedHTML();
-    renderGoals();
+    renderHomeGoals();
     renderTodo();
     $('#footLinks').innerHTML = D.links.map((l) =>
       '<a href="' + esc(l.href) + '" target="_blank" rel="noopener">' + esc(l.label) + ' ↗</a>'
