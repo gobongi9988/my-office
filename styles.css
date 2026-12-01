@@ -1259,9 +1259,9 @@ body.sheet-open { overflow: hidden; }
 .autorow.is-off .autoic { opacity: .5; }
 .autonote { margin: 8px 0 0; padding: 0 16px 14px; font-size: 11.5px; color: #A79E8C; }
 
-/* 방 카드 마지막 하나 전체 너비 */
-.roomgrid .rcard.wide { grid-column: 1 / -1; }
-.roomgrid .rcard.wide .rlines { margin-bottom: 10px; }
+/* 방 카드 1번(첫 카드)은 맨 위 전체 너비 — 드래그로 순서를 바꾸면 그 자리가 그대로 1번이 된다 */
+.roomgrid > .rcard:first-child { grid-column: 1 / -1; }
+.roomgrid > .rcard:first-child .rlines { margin-bottom: 10px; }
 
 /* ── 홈 방 카드 순서 편집 ── */
 .roomsec { display: flex; align-items: center; gap: 7px; margin: 18px 2px 0; }
@@ -1289,7 +1289,20 @@ body.sheet-open { overflow: hidden; }
   border-color: rgba(200, 160, 60, .55);
   box-shadow: 0 16px 30px -26px rgba(70, 50, 10, .85), inset 0 0 0 1.5px rgba(180, 135, 31, .48);
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  touch-action: none;                     /* 손가락으로 끌 때 화면이 스크롤되지 않게 */
+  -webkit-user-drag: none;
 }
+/* 몇 번째인지 작게 표시 */
+.roomgrid.is-editing .rcard::after {
+  content: attr(data-pos);
+  position: absolute; top: 8px; right: 9px;
+  width: 17px; height: 17px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 10px; font-weight: 800; letter-spacing: 0;
+  color: #7A5A16; background: rgba(255, 255, 255, .9);
+  box-shadow: inset 0 0 0 1px rgba(180, 135, 31, .35);
+}
+.roomgrid.is-editing .rcard[data-pos="1"]::after { color: #3F340F; background: #F6C641; box-shadow: none; }
 /* 편집에 들어갈 때 한 번만 살짝 흔들린다 (계속 흔들지 않음) */
 .roomgrid.is-wiggle .rcard { animation: rwiggle .46s ease-in-out 2; }
 .roomgrid.is-wiggle .rcard:nth-child(2n) { animation-delay: .04s; }
@@ -1298,25 +1311,44 @@ body.sheet-open { overflow: hidden; }
 .roomgrid.is-editing .rcard .rbadge,
 .roomgrid.is-editing .rcard .rbtn { display: none; }
 .roomgrid.is-editing .rcard .rlines { margin-bottom: 10px; }
-.roomgrid.is-editing .rcard.is-drag { opacity: .42; animation: none; cursor: grabbing; }
-.roomgrid.is-editing .rcard.is-over { box-shadow: 0 0 0 3px rgba(246, 198, 65, .85); }
+/* 끌고 있는 카드가 있던 자리 — 어디로 들어갈지 보이는 빈 자리 */
+.roomgrid.is-editing .rcard.is-hold {
+  background: rgba(246, 198, 65, .1);
+  border: 1.5px dashed rgba(190, 145, 30, .85);
+  box-shadow: none;
+  animation: none;
+}
+.roomgrid.is-editing .rcard.is-hold > * { opacity: .16; }
+.roomgrid.is-editing .rcard.is-hold::after { opacity: .2; }
+/* 손끝을 따라 떠오르는 카드 */
+.rcard-ghost {
+  position: fixed; z-index: 80; margin: 0;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  opacity: .97;
+  border-radius: 24px;
+  box-shadow: 0 26px 44px -18px rgba(60, 40, 5, .55), 0 0 0 1.5px rgba(180, 135, 31, .35);
+  will-change: transform;
+}
+.rcard-ghost .rbtn, .rcard-ghost .rbadge, .rcard-ghost .rmove { display: none; }
+body.is-room-dragging, body.is-room-dragging * { cursor: grabbing !important; }
 @keyframes rwiggle {
   0%, 100% { transform: rotate(-.5deg); }
   50% { transform: rotate(.5deg); }
 }
-.rmove { display: flex; gap: 6px; margin-top: auto; }
+.rmove { display: flex; justify-content: flex-end; gap: 6px; margin-top: auto; }
 .rmove button {
-  flex: 1; min-width: 0; height: 36px; padding: 0 4px; line-height: 1;
-  display: flex; align-items: center; justify-content: center; gap: 4px;
-  border: 1px solid rgba(150, 115, 25, .22); border-radius: 13px;
+  flex: none; width: 38px; height: 29px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(150, 115, 25, .22); border-radius: 10px;
   background: rgba(255, 255, 255, .95); color: #5C4A16;
-  font: inherit; font-size: 12px; font-weight: 800; letter-spacing: -0.01em;
-  cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: 13px; font-weight: 800; line-height: 1;
+  cursor: pointer;
   transition: transform .1s ease, background .15s ease;
 }
 .rmove button:hover:not(:disabled) { background: #FFF3D4; }
-.rmove button:active:not(:disabled) { transform: scale(.96); }
-.rmove button:disabled { opacity: .3; cursor: default; }
+.rmove button:active:not(:disabled) { transform: scale(.94); }
+.rmove button:disabled { opacity: .28; cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   .roomgrid.is-wiggle .rcard { animation: none; }
 }
