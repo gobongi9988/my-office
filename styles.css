@@ -1286,12 +1286,14 @@ body.sheet-open { overflow: hidden; }
 .roomgrid.is-editing .rcard {
   position: relative; cursor: grab;
   padding-bottom: 12px;
+  border-color: rgba(200, 160, 60, .55);
   box-shadow: 0 16px 30px -26px rgba(70, 50, 10, .85), inset 0 0 0 1.5px rgba(180, 135, 31, .48);
-  animation: rwiggle 1.7s ease-in-out infinite;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
-.roomgrid.is-editing .rcard:nth-child(2n) { animation-duration: 2s; animation-delay: -.6s; }
-.roomgrid.is-editing .rcard:nth-child(3n) { animation-duration: 2.2s; animation-delay: -1.1s; }
+/* 편집에 들어갈 때 한 번만 살짝 흔들린다 (계속 흔들지 않음) */
+.roomgrid.is-wiggle .rcard { animation: rwiggle .46s ease-in-out 2; }
+.roomgrid.is-wiggle .rcard:nth-child(2n) { animation-delay: .04s; }
+.roomgrid.is-wiggle .rcard:nth-child(3n) { animation-delay: .08s; }
 .roomgrid.is-editing .rcard:active { transform: none; }
 .roomgrid.is-editing .rcard .rbadge,
 .roomgrid.is-editing .rcard .rbtn { display: none; }
@@ -1316,7 +1318,7 @@ body.sheet-open { overflow: hidden; }
 .rmove button:active:not(:disabled) { transform: scale(.96); }
 .rmove button:disabled { opacity: .3; cursor: default; }
 @media (prefers-reduced-motion: reduce) {
-  .roomgrid.is-editing .rcard { animation: none; }
+  .roomgrid.is-wiggle .rcard { animation: none; }
 }
 
 @media (min-width: 720px) {

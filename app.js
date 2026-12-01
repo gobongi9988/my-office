@@ -248,6 +248,7 @@
   const ORDER_KEY = 'roomOrder';
   let roomEditing = false;
   let dragRoomId = null;
+  let wiggleTimer = null;
 
   /* 저장된 순서 → 지금 있는 방만 남기고, 새로 생긴 방은 뒤에 붙인다 */
   function loadRoomOrder() {
@@ -348,6 +349,20 @@
         '</button>'
       );
     }).join('');
+  }
+
+  /* 편집에 들어갈 때 한 번만 흔들림 */
+  function pulseWiggle() {
+    const rg = $('#roomGrid');
+    if (!rg) return;
+    rg.classList.remove('is-wiggle');
+    void rg.offsetWidth;  /* 다시 눌러도 처음부터 흔들리도록 리플로우 */
+    rg.classList.add('is-wiggle');
+    clearTimeout(wiggleTimer);
+    wiggleTimer = setTimeout(() => {
+      const g = $('#roomGrid');
+      if (g) g.classList.remove('is-wiggle');
+    }, 1000);
   }
 
   function renderRoomHead() {
@@ -1299,6 +1314,7 @@
     if (e.target.closest('#roomOrderBtn')) {
       roomEditing = !roomEditing;
       renderHome();
+      if (roomEditing) pulseWiggle();
       return;
     }
     const rk = e.target.closest('[data-rk]');
