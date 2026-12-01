@@ -1243,21 +1243,108 @@ body.sheet-open { overflow: hidden; }
   padding: 9px 16px 4px; border-top: 1px solid var(--line-soft);
   font-size: 10.5px; font-weight: 800; letter-spacing: .07em; color: #A2947C;
 }
-.autogroup:first-child { border-top: none; }
+.autogroup:not(:first-child) { border-top: 1px solid var(--line-soft); }
 .autogroup span { font-weight: 700; color: #C0B6A2; letter-spacing: 0; }
-.autorow { display: flex; align-items: center; gap: 9px; padding: 8px 16px; }
+.autorow { display: flex; align-items: center; gap: 8px; padding: 9px 16px; transition: background .5s ease; }
 .autorow + .autorow { border-top: 1px dashed #F3ECDE; }
+.autorow.is-flash { background: #FFF7DC; }
 .autoic { width: 22px; flex: none; text-align: center; font-size: 13px; }
-.autotext { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; color: var(--ink-soft); line-height: 1.35; }
-.autowhen { flex: none; font-size: 11px; font-weight: 700; color: #8D8574; white-space: nowrap; }
-.autostate {
-  flex: none; font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 999px;
-  background: #F2EEE4; color: #8A8272;
+.automain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.autotext { font-size: 13px; font-weight: 700; color: var(--ink-soft); line-height: 1.35; }
+.autowhen { font-size: 11px; font-weight: 700; color: #8D8574; }
+.autoedit {
+  flex: none; border: 1px solid #EADFC6; border-radius: 999px; background: #FFFDF8;
+  padding: 5px 9px; font: inherit; font-size: 10.5px; font-weight: 800; color: #8A7A5A; cursor: pointer;
 }
-.autostate.on { background: #E8F6EE; color: #24875C; }
+.autoedit:active { transform: scale(.95); background: #FBF4E4; }
+.autotog {
+  flex: none; position: relative; width: 42px; height: 24px; padding: 0;
+  border: none; border-radius: 999px; background: #E6DFD0; cursor: pointer;
+  transition: background .18s ease;
+}
+.autotog i {
+  position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(60, 40, 10, .28);
+  transition: transform .18s ease;
+}
+.autotog[aria-checked="true"] { background: #39A16E; }
+.autotog[aria-checked="true"] i { transform: translateX(18px); }
+.autotog:active i { width: 20px; }
 .autorow.is-off .autotext { color: #A79E8C; font-weight: 600; }
 .autorow.is-off .autoic { opacity: .5; }
 .autonote { margin: 8px 0 0; padding: 0 16px 14px; font-size: 11.5px; color: #A79E8C; }
+
+/* 자동화 알림 — 바뀐 설정 복사 바 */
+.autobanner {
+  margin: 8px 12px 4px; padding: 11px 12px; border-radius: 14px;
+  background: #FFF6D9; border: 1px solid #F0DFA8;
+}
+.autobanner-t { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; font-weight: 700; color: #6B5A2A; line-height: 1.4; word-break: keep-all; }
+.autobanner-t b { font-size: 12.5px; font-weight: 800; color: #3A2F0C; }
+.autobanner-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.autobtn {
+  border: 1px solid #E7D6A4; border-radius: 999px; background: #FFFDF6;
+  padding: 7px 11px; font: inherit; font-size: 11.5px; font-weight: 800; color: #7A6320; cursor: pointer;
+}
+.autobtn.is-primary { background: #F6C641; border-color: #E9B932; color: #3A2F0C; }
+.autobtn.is-quiet { border-color: transparent; background: transparent; color: #A2947C; }
+.autobtn:active { transform: scale(.96); }
+.autocopybox {
+  width: 100%; box-sizing: border-box; margin-top: 8px; padding: 8px;
+  border: 1px solid #E7D6A4; border-radius: 10px; background: #FFFDF6;
+  font: inherit; font-size: 11.5px; color: #6B5A2A; resize: vertical;
+}
+.autobanner-hint { margin: 6px 0 0; font-size: 11px; color: #A2947C; }
+
+/* 자동화 알림 편집 시트 */
+.autosheetbody { padding: 0 0 2px; }
+.autoedithead { display: flex; align-items: center; gap: 9px; padding: 12px 16px 8px; }
+.autoeditname { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.autoeditname b { font-size: 13.5px; font-weight: 800; color: #23211C; line-height: 1.35; }
+.autoeditname span { font-size: 11.5px; font-weight: 700; color: #A2947C; }
+.autofield { padding: 10px 16px 2px; }
+.autolabel { display: block; margin-bottom: 7px; font-size: 11px; font-weight: 800; letter-spacing: .05em; color: #A2947C; }
+.autoseg { display: flex; gap: 4px; width: max-content; padding: 3px; border-radius: 999px; background: #F5EFE1; }
+.autosegbtn {
+  border: none; border-radius: 999px; background: transparent; padding: 7px 16px;
+  font: inherit; font-size: 12.5px; font-weight: 800; color: #8A8272; cursor: pointer;
+}
+.autosegbtn.is-on { background: #23211C; color: #F6C641; }
+.autochips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.autochips.is-days { margin-top: 8px; }
+.autochip {
+  border: 1px solid #EADFC6; border-radius: 999px; background: #FFFDF8;
+  padding: 7px 11px; font: inherit; font-size: 12px; font-weight: 800; color: #6E6555;
+  cursor: pointer; text-align: center;
+}
+.autochip.is-day { width: 34px; padding: 7px 0; }
+.autochip.is-on { background: #23211C; border-color: #23211C; color: #F6C641; }
+.autochip.is-preset { border-style: dashed; }
+.autochip.is-preset.is-on { border-style: solid; }
+.autochip.is-fixed { background: #F5EFE1; border-color: transparent; cursor: default; }
+.autochip:active { transform: scale(.95); }
+.autochipdiv { width: 1px; height: 18px; background: #EADFC6; }
+.autohint { margin: 7px 0 0; font-size: 11px; color: #A2947C; line-height: 1.4; }
+.autotime {
+  width: 100%; box-sizing: border-box; padding: 11px 12px;
+  border: 1px solid #EADFC6; border-radius: 12px; background: #FFFDF8;
+  font: inherit; font-size: 15px; font-weight: 800; color: #23211C;
+}
+.autoerr { margin: 8px 16px 0; font-size: 11.5px; font-weight: 800; color: #C0503C; }
+.autosheetfoot {
+  position: sticky; bottom: 0; display: flex; gap: 8px;
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(255, 253, 248, .35), #FFFDF8 42%);
+}
+.autosave {
+  flex: 1; height: 46px; border: none; border-radius: 999px; background: #F6C641; color: #3A2F0C;
+  font: inherit; font-size: 14px; font-weight: 800; cursor: pointer;
+}
+.autosave:active { transform: scale(.98); }
+.autocancel {
+  flex: none; width: 86px; height: 46px; border: 1px solid #EDE3CF; border-radius: 999px;
+  background: #FFFDF8; color: #8A7C63; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+}
 
 /* 방 카드 1번(첫 카드)은 맨 위 전체 너비 — 드래그로 순서를 바꾸면 그 자리가 그대로 1번이 된다 */
 .roomgrid > .rcard:first-child { grid-column: 1 / -1; }
@@ -1414,6 +1501,12 @@ body.is-room-dragging, body.is-room-dragging * { cursor: grabbing !important; }
 .rtlhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 4px 16px 9px; }
 .rtlsum { font-size: 12px; font-weight: 700; color: #8C8577; }
 .rtlsum b { font-size: 13.5px; font-weight: 800; color: #2E9E6B; }
+.rtlall {
+  flex: none; border: 1px solid #EADFC6; border-radius: 999px; background: #FFFDF8;
+  padding: 5px 10px; font: inherit; font-size: 10.5px; font-weight: 800; color: #8A7A5A; cursor: pointer;
+}
+.rtlall.is-on { background: #23211C; border-color: #23211C; color: #F6C641; }
+.rtlall:active { transform: scale(.96); }
 .rtlhint { font-size: 10.5px; font-weight: 700; color: #B3A98F; }
 .rtlist { display: flex; flex-direction: column; gap: 8px; padding: 0 12px; }
 .rtitem {
@@ -1435,9 +1528,10 @@ body.is-room-dragging, body.is-room-dragging * { cursor: grabbing !important; }
   font: inherit; font-size: 14px; line-height: 1; cursor: grab; touch-action: none;
 }
 .rtnum { grid-area: num; font-size: 11px; font-weight: 800; color: #B3A98F; text-align: center; }
-.rtemo {
-  grid-area: emo; width: 24px; height: 24px; border-radius: 8px;
-  display: grid; place-items: center; background: #FBF6E9; font-size: 13px;
+.rtdot {
+  grid-area: emo; justify-self: center;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--c, #F6C641); box-shadow: 0 0 0 3px rgba(35, 33, 28, .04);
 }
 .rtbody { grid-area: body; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .rtttl {
@@ -1459,6 +1553,9 @@ body.is-room-dragging, body.is-room-dragging * { cursor: grabbing !important; }
 .rtacts button:active { color: #6E6555; }
 .rtitem.is-done .rtttl { color: #A9A192; text-decoration: line-through; text-decoration-thickness: 1px; }
 .rtitem.is-skip { opacity: .62; }
+.rtitem.is-otherday { background: #FCFAF4; border-style: dashed; }
+.rtitem.is-otherday .rtttl { color: #7C7566; }
+.rtitem.is-flash { background: #FFF7DC; transition: background .4s ease; }
 .rtitem.is-hold { background: rgba(246, 198, 65, .1); border: 1.5px dashed rgba(190, 145, 30, .8); box-shadow: none; }
 .rtitem.is-hold > * { opacity: .15; }
 .rtitem-ghost {
@@ -1481,7 +1578,19 @@ body.is-rt-dragging, body.is-rt-dragging * { cursor: grabbing !important; }
   font: inherit; font-size: 20px; font-weight: 700; cursor: pointer;
 }
 .rtplus:active { transform: scale(.95); }
+.rtstart-empty { flex: 1; font-size: 12px; font-weight: 700; color: #A2947C; }
 .rtaddwrap { padding: 0 16px 14px; }
+/* 루틴 색 고르기 */
+.rtfadd input[name="text"] { width: 100%; }
+.rtcolrow { display: flex; align-items: center; gap: 7px; margin: 8px 0 9px; }
+.rtcollabel { font-size: 10.5px; font-weight: 800; letter-spacing: .05em; color: #A2947C; }
+.rtcol {
+  flex: none; width: 22px; height: 22px; padding: 0; border-radius: 50%;
+  border: 2px solid transparent; background: var(--c, #F6C641); cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .04);
+}
+.rtcol.is-on { border-color: #23211C; transform: scale(1.06); }
+.rtcol:active { transform: scale(.94); }
 
 /* ── 이번 달 루틴 달력 ── */
 .rcal { padding: 4px 16px 16px; }
@@ -1493,14 +1602,20 @@ body.is-rt-dragging, body.is-rt-dragging * { cursor: grabbing !important; }
 .rcal-w.sun { color: #D0648C; }
 .rcal-w.sat { color: #4C82E0; }
 .rcal-d {
-  width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%;
-  font-size: 11.5px; font-weight: 700; color: #5B564B;
+  width: 32px; min-height: 38px; padding-top: 3px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  border-radius: 10px; font-size: 11.5px; font-weight: 700; color: #5B564B; line-height: 1.1;
+  box-sizing: border-box;
 }
+.rcal-d b { font-weight: inherit; }
 .rcal-d.is-blank { visibility: hidden; }
 .rcal-d.is-future { color: #C4BCAA; }
-.rcal-d.is-on { background: #F6C641; color: #3A2F0C; font-weight: 800; }
-.rcal-d.is-full { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .85); }
+.rcal-d.is-on { background: #FFFCF1; }
+.rcal-d.is-on b { color: #3A2F0C; font-weight: 800; }
 .rcal-d.is-today { outline: 1.5px solid #E9B932; outline-offset: -2px; }
+.rcal-dots { display: flex; align-items: center; justify-content: center; gap: 2px; height: 7px; }
+.rcal-dot { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--c, #F6C641); }
+.rcal-more { font-size: 8px; font-weight: 800; color: #A2947C; line-height: 1; }
 
 /* ── 루틴 플레이어 ── */
 .rtsheet {
@@ -1529,6 +1644,9 @@ body.is-rt-dragging, body.is-rt-dragging * { cursor: grabbing !important; }
   flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
   background: #fff; font-size: 10.5px; font-weight: 800; color: #A79F8E;
 }
+.rtp-cdot { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c, #F6C641); }
+.rtp-cdot.is-big { width: 11px; height: 11px; margin-right: 7px; vertical-align: middle; }
+.rtp-next .rtp-cdot { margin: 0 5px 0 1px; vertical-align: middle; }
 .rtp-step .rtp-stt { flex: 1; min-width: 0; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rtp-step .rtp-stm { flex: none; font-size: 10.5px; font-weight: 700; color: #A79F8E; }
 .rtp-step.is-cur { background: #FFF4CE; border-color: #F0DFA8; box-shadow: 0 10px 20px -20px rgba(120, 90, 10, .9); }

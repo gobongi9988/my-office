@@ -41,6 +41,7 @@ window.OFFICE = {
       id: 'rt-morning',
       text: 'IP·라이선스 모닝 패키지 + 브랜드·테크 브리핑',
       emoji: '📘',
+      color: '#4F7CF7',
       mins: 15,
       when: '월·수·금 08:30',
       slot: 'morning',
@@ -51,6 +52,7 @@ window.OFFICE = {
       id: 'rt-blogexp',
       text: '노원구 미달 블로그 체험단 확인·신청',
       emoji: '📝',
+      color: '#9B6BFF',
       mins: 10,
       when: '매일 09:00',
       slot: 'morning',
@@ -62,6 +64,7 @@ window.OFFICE = {
       id: 'rt-pay',
       text: '네이버페이 클릭적립',
       emoji: '🍀',
+      color: '#22A861',
       mins: 3,
       when: '매일 10:00',
       slot: 'day',
@@ -73,6 +76,7 @@ window.OFFICE = {
       id: 'rt-saesonyeon',
       text: '새소년 새 소식 확인',
       emoji: '🎸',
+      color: '#F6C641',
       mins: 3,
       when: '매주 월 12:00',
       slot: 'day',
@@ -83,16 +87,16 @@ window.OFFICE = {
 
   /* ── 자동화 알림 현황 (2026-12-01 기준 — 실제 켜고 끄기는 고봉이에게) ── */
   automations: [
-    { id: 'auto-morning', icon: '☀️', text: '아침 브리핑', when: '매일 09:00', on: true },
-    { id: 'auto-blogexp', icon: '📝', text: '노원구 미달 블로그 체험단 (아침 브리핑에 포함)', when: '매일 09:00', on: true },
-    { id: 'auto-ip', icon: '📘', text: '상표권·IP·라이선스 모닝 패키지', when: '월·수·금 08:30', on: true },
-    { id: 'auto-news', icon: '📰', text: '브랜드·트렌드·테크 브리핑', when: '월·수·금 08:30', on: true },
-    { id: 'auto-pay', icon: '🍀', text: '네이버페이 클릭적립', when: '매일 10:00', on: true },
-    { id: 'auto-band', icon: '🎸', text: '새소년 공연·티켓·굿즈 소식', when: '매주 월 12:00', on: true },
-    { id: 'auto-book', icon: '📚', text: '도서관 반납 알림', when: '12/1 · 12/8 09:00', on: true },
-    { id: 'auto-town', icon: '🏘️', text: '상계동 우리 동네 소식', when: '매일 08:00', on: false },
-    { id: 'auto-job', icon: '💼', text: '수·금 일일알바 알림', when: '매일 11:00', on: false },
-    { id: 'auto-bubble', icon: '🫧', text: '에어캡 무료나눔 알림', when: '매일 14:00', on: false }
+    { id: 'auto-morning', icon: '☀️', text: '아침 브리핑', when: '매일 09:00', on: true, repeat: 'daily', days: [0, 1, 2, 3, 4, 5, 6], time: '09:00' },
+    { id: 'auto-blogexp', icon: '📝', text: '노원구 미달 블로그 체험단 (아침 브리핑에 포함)', when: '매일 09:00', on: true, repeat: 'daily', days: [0, 1, 2, 3, 4, 5, 6], time: '09:00' },
+    { id: 'auto-ip', icon: '📘', text: '상표권·IP·라이선스 모닝 패키지', when: '월·수·금 08:30', on: true, repeat: 'weekly', days: [1, 3, 5], time: '08:30' },
+    { id: 'auto-news', icon: '📰', text: '브랜드·트렌드·테크 브리핑', when: '월·수·금 08:30', on: true, repeat: 'weekly', days: [1, 3, 5], time: '08:30' },
+    { id: 'auto-pay', icon: '🍀', text: '네이버페이 클릭적립', when: '매일 10:00', on: true, repeat: 'daily', days: [0, 1, 2, 3, 4, 5, 6], time: '10:00' },
+    { id: 'auto-band', icon: '🎸', text: '새소년 공연·티켓·굿즈 소식', when: '매주 월 12:00', on: true, repeat: 'weekly', days: [1], time: '12:00' },
+    { id: 'auto-book', icon: '📚', text: '도서관 반납 알림', when: '12/1 · 12/8 09:00', on: true, repeat: 'once', dates: ['2026-12-01', '2026-12-08'], time: '09:00' },
+    { id: 'auto-town', icon: '🏘️', text: '상계동 우리 동네 소식', when: '매일 08:00', on: false, repeat: 'daily', days: [0, 1, 2, 3, 4, 5, 6], time: '08:00' },
+    { id: 'auto-job', icon: '💼', text: '수·금 일일알바 알림', when: '매일 11:00', on: false, repeat: 'daily', days: [0, 1, 2, 3, 4, 5, 6], time: '11:00' },
+    { id: 'auto-bubble', icon: '🫧', text: '에어캡 무료나눔 알림', when: '매일 14:00', on: false, repeat: 'daily', days: [0, 1, 2, 3, 4, 5, 6], time: '14:00' }
   ],
 
   /* ── 생리·컨디션 기록 (기본값 — 브라우저에 저장된 기록이 있으면 그게 우선) ── */
@@ -339,8 +343,8 @@ window.OFFICE = {
           icon: '⏰',
           tone: 'amber',
           title: '오늘 루틴',
-          meta: ['아침 · 낮 · 저녁', '끌어서 순서 바꾸기'],
-          desc: '오늘 도는 루틴만 순서대로. 체크는 그날 하루짜리로 남아요.',
+          meta: ['아침 · 낮 · 저녁', '색 동그라미 · 개수 제한 없음'],
+          desc: '오늘 도는 루틴만 순서대로. 루틴마다 색 동그라미로 구분되고, 몇 개든 이어서 추가할 수 있어요.',
           routineToday: true
         },
         {
@@ -348,8 +352,8 @@ window.OFFICE = {
           icon: '🗓️',
           tone: 'green',
           title: '이번 달 루틴 달력',
-          meta: ['월별 요약', '완료한 날 노란 동그라미'],
-          desc: '루틴을 하나라도 마친 날이 노란 동그라미로 채워져요.',
+          meta: ['월별 요약', '완료한 루틴 색 동그라미'],
+          desc: '루틴을 마친 날에 그 루틴 색깔 동그라미가 붙어요. 어떤 루틴을 했는지 색으로 바로 보여요.',
           routineMonth: true
         },
         {
@@ -357,8 +361,8 @@ window.OFFICE = {
           icon: '🔔',
           tone: 'amber',
           title: '자동화 알림 현황',
-          meta: ['알림 10개', '켜짐 · 일시정지'],
-          desc: '고봉이가 지금 챙기고 있는 알림이에요. 끄거나 켜고 싶으면 고봉이에게 말해 주세요.',
+          meta: ['알림 10개', '토글 · 요일·시간 편집'],
+          desc: '토글로 바로 켜고 끄고, 편집에서 요일·시간을 바꿔요. 바꾼 설정은 복사해서 고봉이에게 보내면 반영돼요.',
           automation: true
         }
       ]
