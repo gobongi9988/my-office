@@ -1347,6 +1347,22 @@ body.sheet-open { overflow: hidden; }
   background: #FFFDF8; color: #8A7C63; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
 }
 
+/* ── 루틴 편집 시트 (이름 · 요일 · 색깔) ── */
+.rtsheetbody { padding: 0 0 2px; }
+.rt-edithead { padding-bottom: 6px; }
+.rtdot.is-prev { flex: none; width: 18px; height: 18px; margin: 0 2px; }
+.rtnameinput {
+  width: 100%; box-sizing: border-box; padding: 11px 12px;
+  border: 1px solid #EADFC6; border-radius: 12px; background: #FFFDF8;
+  font: inherit; font-size: 14.5px; font-weight: 800; color: #23211C; letter-spacing: -0.02em;
+}
+.rtnameinput:focus { outline: none; border-color: #E9B932; box-shadow: 0 0 0 3px rgba(246, 198, 65, .2); }
+.rtcolrow.is-sheet { margin: 2px 0 4px; gap: 10px; }
+.rtcolrow.is-sheet .rtcol { width: 26px; height: 26px; }
+
+/* ── 홈 '오늘 루틴' 카드 편집 → 저장 반영 표시 ── */
+.rth-row.is-flash { background: #FFF7DC; border-radius: 12px; transition: background .4s ease; }
+
 /* ── 홈 방 카드 순서 편집 ── */
 .roomsec { display: flex; align-items: center; gap: 7px; margin: 18px 2px 0; }
 .roomsec-t { margin: 0; font-size: 12.5px; font-weight: 800; letter-spacing: -0.02em; color: #4A463C; }
@@ -1561,6 +1577,7 @@ body.is-room-dragging, body.is-room-dragging * { cursor: grabbing !important; }
   font: inherit; font-size: 10.5px; font-weight: 700; color: #B0A692; cursor: pointer;
 }
 .rtacts button:active { color: #6E6555; }
+.rtacts .rta-edit { color: #8A6A1E; }
 .rtitem.is-done .rtttl { color: #A9A192; text-decoration: line-through; text-decoration-thickness: 1px; }
 .rtitem.is-skip { opacity: .62; }
 .rtitem.is-otherday { background: #FCFAF4; border-style: dashed; }

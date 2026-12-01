@@ -1027,6 +1027,7 @@
         '</span>' +
         '<button type="button" class="rtck' + (done ? ' on' : '') + '" data-rtck="' + esc(rt.id) + '" data-rtdate="' + esc(date) + '" aria-pressed="' + done + '" aria-label="' + esc(rt.text) + ' 완료 표시">' + checkSVG() + '</button>' +
         '<span class="rtacts">' +
+          '<button type="button" class="rta-edit" data-rtedit="' + esc(rt.id) + '" aria-label="' + esc(rt.text) + ' 이름·요일·색깔 편집">편집</button>' +
           '<button type="button" data-rtitemskip="' + esc(rt.id) + '" aria-label="' + esc(rt.text) + (skipped ? ' 건너뛰기 취소' : ' 오늘 건너뛰기') + '">' + (skipped ? '되돌리기' : '건너뛰기') + '</button>' +
           '<button type="button" data-rtdel="' + esc(rt.id) + '" aria-label="' + esc(rt.text) + ' 삭제">삭제</button>' +
         '</span>' +
@@ -1432,6 +1433,127 @@
     '</form>';
   }
 
+  /* ── 루틴 편집 시트 — 저장된 루틴의 이름 · 요일 · 색깔 ── */
+  function rtTimeOf(rt) {
+    const m = String((rt && rt.when) || '').match(/(\d{1,2}):(\d{2})/);
+    if (!m) return '';
+    return String(Number(m[1])).padStart(2, '0') + ':' + m[2];
+  }
+  let rtEditDraft = null;
+  function rtDayHint(days) {
+    const d = uniqueDays(days);
+    if (!d.length) return '요일을 하나 이상 골라 주세요.';
+    if (d.length === 7) return '매일 돌아오는 루틴이에요.';
+    return '매주 ' + d.length + '번 — ' + DAY_ORDER.filter((x) => d.indexOf(x) >= 0).map((x) => DAY_NAMES[x]).join('·') + '요일마다 돌아와요.';
+  }
+  function rtSheetHTML(rt, d) {
+    const days = uniqueDays(d.days);
+    const presetOn = (v) =>
+      (v === 'all' && days.length === 7) ||
+      (v === 'weekday' && days.join(',') === '1,2,3,4,5') ||
+      (v === 'weekend' && days.join(',') === '0,6');
+    const colorBtns = RT_COLORS.map((c, i) =>
+      '<button type="button" class="rtcol' + (c === d.color ? ' is-on' : '') + '" data-rtcolpick="' + c + '" style="--c:' + c + '" aria-pressed="' + (c === d.color ? 'true' : 'false') + '" aria-label="' + RT_COLOR_NAMES[i] + '"></button>'
+    ).join('');
+    const dayChips = DAY_ORDER.map((dn) => {
+      const on = days.indexOf(dn) >= 0;
+      return '<button type="button" class="autochip is-day' + (on ? ' is-on' : '') + '" data-rtday="' + dn + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + DAY_NAMES[dn] + '</button>';
+    }).join('');
+    return '<div class="autoedithead rt-edithead">' +
+        rtDotHTML(d.color, 'rtdot is-prev') +
+        '<div class="autoeditname"><b>' + esc(d.text || rt.text) + '</b>' +
+          '<span>지금은 ' + esc(routineLabel(routineDays(rt), rtTimeOf(rt))) + '</span></div>' +
+      '</div>' +
+      '<div class="autofield"><span class="autolabel">이름</span>' +
+        '<input class="rtnameinput" type="text" maxlength="90" autocomplete="off" value="' + esc(d.text) + '" aria-label="루틴 이름">' +
+      '</div>' +
+      '<div class="autofield"><span class="autolabel">색깔</span>' +
+        '<div class="rtcolrow is-sheet" role="group" aria-label="루틴 색깔">' + colorBtns + '</div>' +
+      '</div>' +
+      '<div class="autofield"><span class="autolabel">반복 요일</span>' +
+        '<div class="autochips is-presets">' +
+          '<button type="button" class="autochip is-preset' + (presetOn('all') ? ' is-on' : '') + '" data-rtpreset="all" aria-pressed="' + (presetOn('all') ? 'true' : 'false') + '">매일</button>' +
+          '<button type="button" class="autochip is-preset' + (presetOn('weekday') ? ' is-on' : '') + '" data-rtpreset="weekday" aria-pressed="' + (presetOn('weekday') ? 'true' : 'false') + '">평일</button>' +
+          '<button type="button" class="autochip is-preset' + (presetOn('weekend') ? ' is-on' : '') + '" data-rtpreset="weekend" aria-pressed="' + (presetOn('weekend') ? 'true' : 'false') + '">주말</button>' +
+        '</div>' +
+        '<div class="autochips is-days">' + dayChips + '</div>' +
+        '<p class="autohint">' + esc(rtDayHint(days)) + '</p>' +
+      '</div>' +
+      '<p class="autoerr" id="rtSheetErr" role="alert" hidden></p>' +
+      '<div class="autosheetfoot">' +
+        '<button type="button" class="autosave" data-rtsave="' + esc(rt.id) + '">저장</button>' +
+        '<button type="button" class="autocancel" data-rtsheetclose>취소</button>' +
+      '</div>';
+  }
+  function rtSheetEl() { return $('#rtSheet'); }
+  function rtSheetErr(msg) {
+    const p = $('#rtSheetErr');
+    if (!p) return;
+    p.textContent = msg || '';
+    p.hidden = !msg;
+  }
+  function redrawRtSheet() {
+    if (!rtEditDraft) return;
+    const rt = loadSchedule('routine').filter((x) => x.id === rtEditDraft.id)[0];
+    const body = $('#rtSheetBody');
+    if (!rt || !body) return;
+    const st = body.scrollTop;
+    body.innerHTML = rtSheetHTML(rt, rtEditDraft);
+    body.scrollTop = st;
+  }
+  function openRtSheet(id) {
+    const rt = loadSchedule('routine').filter((x) => x.id === id)[0];
+    if (!rt || !rtSheetEl()) return;
+    rtEditDraft = { id: id, text: rt.text || '', color: rtColor(rt), days: routineDays(rt).slice() };
+    const body = $('#rtSheetBody');
+    if (body) { body.innerHTML = rtSheetHTML(rt, rtEditDraft); body.scrollTop = 0; }
+    rtSheetEl().hidden = false;
+    document.body.classList.add('sheet-open');
+    const inp = document.querySelector('#rtSheetBody .rtnameinput');
+    if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  }
+  function closeRtSheet() {
+    const s = rtSheetEl();
+    if (s) s.hidden = true;
+    document.body.classList.remove('sheet-open');
+    rtEditDraft = null;
+  }
+  function saveRtDraft() {
+    if (!rtEditDraft) return;
+    const name = String(rtEditDraft.text || '').trim();
+    if (!name) { rtSheetErr('루틴 이름을 넣어 주세요.'); return; }
+    const days = uniqueDays(rtEditDraft.days);
+    if (!days.length) { rtSheetErr('요일을 하나 이상 골라 주세요. 매일이면 ‘매일’을 눌러 주세요.'); return; }
+    const id = rtEditDraft.id;
+    const color = rtEditDraft.color;
+    const out = loadSchedule('routine').map((it) => {
+      if (!it || it.id !== id) return it;
+      /* id·순서·완료 기록은 그대로 두고 이름·요일·색깔만 바꾼다 */
+      return Object.assign({}, it, {
+        text: name,
+        days: days,
+        color: color,
+        when: routineLabel(days, rtTimeOf(it)),
+        edited: true
+      });
+    });
+    write('routine', out);
+    closeRtSheet();
+    renderRoutine();
+    renderSched();
+    const flash = document.querySelector('#routineTodayBody .rtitem[data-rtid="' + id + '"]') ||
+      document.querySelector('.rth-row[data-rtck="' + id + '"]');
+    if (flash) {
+      flash.classList.add('is-flash');
+      setTimeout(() => flash.classList.remove('is-flash'), 1000);
+    }
+    const home = document.querySelector('#rtHomeCard .rth-row[data-rtck="' + id + '"]');
+    if (home && home !== flash) {
+      home.classList.add('is-flash');
+      setTimeout(() => home.classList.remove('is-flash'), 1000);
+    }
+  }
+
   function renderRoutine() {
     const t = $('#routineTodayBody');
     if (t) t.innerHTML = routineTodayHTML();
@@ -1775,6 +1897,40 @@
 
     /* 홈 '오늘 루틴' 카드의 + → 루틴 관리 화면 */
     if (e.target.closest('[data-rtmanage]')) { navigate('routine'); return; }
+
+    /* 저장된 루틴 편집 시트 — 이름 · 요일 · 색깔 */
+    const rtEditBtn = e.target.closest('[data-rtedit]');
+    if (rtEditBtn) { openRtSheet(rtEditBtn.dataset.rtedit); return; }
+    if (e.target.closest('[data-rtsheetclose]')) { closeRtSheet(); return; }
+    if (e.target.id === 'rtSheet') { closeRtSheet(); return; }
+    const rtColPick = e.target.closest('[data-rtcolpick]');
+    if (rtColPick) {
+      if (!rtEditDraft) return;
+      rtEditDraft.color = rtColPick.dataset.rtcolpick;
+      redrawRtSheet();
+      return;
+    }
+    const rtPreset = e.target.closest('[data-rtpreset]');
+    if (rtPreset) {
+      if (!rtEditDraft) return;
+      const v = rtPreset.dataset.rtpreset;
+      rtEditDraft.days = v === 'all' ? ALL_DAYS.slice() : (v === 'weekday' ? [1, 2, 3, 4, 5] : [0, 6]);
+      rtSheetErr('');
+      redrawRtSheet();
+      return;
+    }
+    const rtDay = e.target.closest('[data-rtday]');
+    if (rtDay) {
+      if (!rtEditDraft) return;
+      const dn = Number(rtDay.dataset.rtday);
+      const at = rtEditDraft.days.indexOf(dn);
+      if (at >= 0) rtEditDraft.days.splice(at, 1); else rtEditDraft.days.push(dn);
+      rtEditDraft.days = uniqueDays(rtEditDraft.days);
+      rtSheetErr('');
+      redrawRtSheet();
+      return;
+    }
+    if (e.target.closest('[data-rtsave]')) { saveRtDraft(); return; }
     const rtIs = e.target.closest('[data-rtitemskip]');
     if (rtIs) {
       toggleRoutineSkip(rtIs.dataset.rtitemskip);
@@ -2383,6 +2539,10 @@
       e.preventDefault();
       closeAutoSheet();
     }
+    if (e.key === 'Escape' && rtEditDraft) {
+      e.preventDefault();
+      closeRtSheet();
+    }
   });
 
   document.addEventListener('input', (e) => {
@@ -2390,6 +2550,12 @@
     if (e.target.classList && e.target.classList.contains('autotime') && autoDraft) {
       autoDraft.time = e.target.value;
       autoSheetErr('');
+    }
+    if (e.target.classList && e.target.classList.contains('rtnameinput') && rtEditDraft) {
+      rtEditDraft.text = e.target.value;
+      rtSheetErr('');
+      const head = document.querySelector('#rtSheetBody .autoeditname b');
+      if (head) head.textContent = e.target.value || '';
     }
     if (e.target.name === 'kind') {
       const form = e.target.closest('form');
@@ -2413,7 +2579,7 @@
     let changed = false;
     const next = stored.map((it) => {
       const seed = (D.routines || []).filter((s) => s.id === it.id)[0];
-      if (!seed) return it;
+      if (!seed || it.edited) return it;
       const merged = Object.assign({}, it, { text: seed.text, when: seed.when, slot: seed.slot, days: seed.days, note: seed.note, tone: seed.tone });
       if (JSON.stringify(merged) !== JSON.stringify(it)) changed = true;
       return merged;
@@ -2459,6 +2625,27 @@
     write(MIG_KEY, true);
   }
 
+  /* 2026-12-01 사용자 요청 — '새소년 공연·티켓·굿즈 소식' 알림과 '새소년 새 소식 확인' 루틴을 아예 삭제.
+     저장된 목록에 남아 있으면 이 두 항목만 지우고, 다른 알림·루틴 편집분은 그대로 둔다 */
+  const MIG_BAND_KEY = 'mig.20261201q.bandremove';
+  function migrateBandRemove() {
+    let done = false;
+    try { done = !!localStorage.getItem(NS + MIG_BAND_KEY); } catch (e) { done = false; }
+    if (done) return;
+    const dropFrom = (key, ids) => {
+      let arr = null;
+      try { arr = JSON.parse(localStorage.getItem(NS + key) || 'null'); } catch (e) { arr = null; }
+      if (!Array.isArray(arr)) return;
+      const kept = arr.filter((it) => !(it && ids.indexOf(it.id) >= 0));
+      if (kept.length !== arr.length) write(key, kept);
+    };
+    dropFrom('automations', ['auto-band']);
+    dropFrom('routine', ['rt-saesonyeon']);
+    dropFrom('routineLog', ['rt-saesonyeon']);
+    dropFrom('routineSkip', ['rt-saesonyeon']);
+    write(MIG_BAND_KEY, true);
+  }
+
   /* 날짜가 바뀌면 오늘 체크는 저절로 비워진다 — 화면도 새 날짜로 다시 그린다 */
   let renderedDay = todayStr();
   function checkDayChange() {
@@ -2475,6 +2662,7 @@
   /* ── 시작 ── */
   function init() {
     migrate();
+    migrateBandRemove();
     syncSeedRoutines();
     syncRoutineColors();
     const d = new Date();

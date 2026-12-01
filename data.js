@@ -65,15 +65,6 @@ window.OFFICE = {
       days: [0, 1, 2, 3, 4, 5, 6],
       note: '잔액 13,226원',
       tone: 'green'
-    },
-    {
-      id: 'rt-saesonyeon',
-      text: '새소년 새 소식 확인',
-      color: '#F6C641',
-      when: '매주 월 12:00',
-      slot: 'day',
-      days: [1],
-      tone: 'purple'
     }
   ],
 
@@ -84,7 +75,6 @@ window.OFFICE = {
     { id: 'auto-ip', icon: '📘', text: '상표권·IP·라이선스 모닝 패키지', when: '월·수·금 08:30', on: true, repeat: 'weekly', days: [1, 3, 5], time: '08:30' },
     { id: 'auto-news', icon: '📰', text: '브랜드·트렌드·테크 브리핑', when: '월·수·금 08:30', on: true, repeat: 'weekly', days: [1, 3, 5], time: '08:30' },
     { id: 'auto-pay', icon: '🍀', text: '네이버페이 클릭적립', when: '매일 10:00', on: true, repeat: 'daily', days: [0, 1, 2, 3, 4, 5, 6], time: '10:00' },
-    { id: 'auto-band', icon: '🎸', text: '새소년 공연·티켓·굿즈 소식', when: '매주 월 12:00', on: true, repeat: 'weekly', days: [1], time: '12:00' },
     { id: 'auto-book', icon: '📚', text: '도서관 반납 알림', when: '12/1 · 12/8 09:00', on: true, repeat: 'once', dates: ['2026-12-01', '2026-12-08'], time: '09:00' },
     { id: 'auto-town', icon: '🏘️', text: '상계동 우리 동네 소식', when: '매일 08:00', on: false, repeat: 'daily', days: [0, 1, 2, 3, 4, 5, 6], time: '08:00' },
     { id: 'auto-job', icon: '💼', text: '수·금 일일알바 알림', when: '매일 11:00', on: false, repeat: 'daily', days: [0, 1, 2, 3, 4, 5, 6], time: '11:00' },
