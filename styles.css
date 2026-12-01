@@ -1149,6 +1149,8 @@ body.sheet-open { overflow: hidden; }
 .gsheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; }
 .gsheet-body .gedit { opacity: .8; font-size: 14px; padding: 6px 4px; }
 .gsheet-body .gedit:active { color: #6E6555; }
+.gsheet-body .del { opacity: .72; font-size: 14px; padding: 6px 4px; }
+.gsheet-body .del:active { opacity: 1; color: #C0503C; }
 
 @media (min-width: 720px) {
   .gsheet { align-items: center; padding: 24px; }
