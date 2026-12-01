@@ -188,7 +188,7 @@ window.OFFICE = {
             id: 'sns-blogexp',
             placeholder: '신청할 공고, 가보고 싶은 여행·숙박·체험',
             seed: [
-              { text: '아침 브리핑(09:00)에서 미달 공고 3~5개 받기', done: false },
+              { text: '아침 브리핑에서 미달 공고 3~5개 받기', done: false },
               { text: '여행·숙박·체험 먼저 → 노원구, 그다음 서울 강북·강남권', done: false },
               { text: '고른 것만 신청 → 방문·포스팅 일정 체크', done: false }
             ]

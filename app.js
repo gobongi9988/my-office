@@ -1603,6 +1603,18 @@
       return merged;
     });
     if (changed) write('routine', next);
+    /* 블로그 체험단 체크리스트의 옛 시간 표기(아침 브리핑(07:45))를 시간 없는 문구로 맞춘다 */
+    const bl = read('list.sns-blogexp', null);
+    if (Array.isArray(bl)) {
+      let ch = false;
+      const nb = bl.map((it) => {
+        if (!it || typeof it.text !== 'string') return it;
+        if (it.text.indexOf('아침 브리핑(') !== 0) return it;
+        ch = true;
+        return Object.assign({}, it, { text: it.text.replace(/^아침 브리핑\([^)]*\)에서 /, '아침 브리핑에서 ') });
+      });
+      if (ch) write('list.sns-blogexp', nb);
+    }
   }
 
   /* ── 1회성 데이터 정리 ── */
