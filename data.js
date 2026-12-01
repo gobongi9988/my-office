@@ -40,6 +40,8 @@ window.OFFICE = {
     {
       id: 'rt-morning',
       text: 'IP·라이선스 모닝 패키지 + 브랜드·테크 브리핑',
+      emoji: '📘',
+      mins: 15,
       when: '월·수·금 08:30',
       slot: 'morning',
       days: [1, 3, 5],
@@ -47,7 +49,9 @@ window.OFFICE = {
     },
     {
       id: 'rt-blogexp',
-      text: '📝 노원구 미달 블로그 체험단 확인·신청',
+      text: '노원구 미달 블로그 체험단 확인·신청',
+      emoji: '📝',
+      mins: 10,
       when: '매일 09:00',
       slot: 'morning',
       days: [0, 1, 2, 3, 4, 5, 6],
@@ -57,6 +61,8 @@ window.OFFICE = {
     {
       id: 'rt-pay',
       text: '네이버페이 클릭적립',
+      emoji: '🍀',
+      mins: 3,
       when: '매일 10:00',
       slot: 'day',
       days: [0, 1, 2, 3, 4, 5, 6],
@@ -66,6 +72,8 @@ window.OFFICE = {
     {
       id: 'rt-saesonyeon',
       text: '새소년 새 소식 확인',
+      emoji: '🎸',
+      mins: 3,
       when: '매주 월 12:00',
       slot: 'day',
       days: [1],
@@ -329,20 +337,20 @@ window.OFFICE = {
         {
           id: 'today',
           icon: '⏰',
-          tone: 'blue',
+          tone: 'amber',
           title: '오늘 루틴',
-          meta: ['아침 · 낮 · 저녁', '매일 · 요일 반복'],
-          desc: '오늘 도는 루틴만 모았어요. 체크는 그날 하루짜리로 남아서 내일은 다시 비어 있어요. ‹ › 로 지난 날도 채울 수 있어요.',
+          meta: ['아침 · 낮 · 저녁', '끌어서 순서 바꾸기'],
+          desc: '오늘 도는 루틴만 순서대로 모았어요. 체크는 그날 하루짜리로 남아서 내일은 다시 비어 있어요.',
           routineToday: true
         },
         {
-          id: 'week',
+          id: 'month',
           icon: '🗓️',
           tone: 'green',
-          title: '이번 주 흐름',
-          meta: ['월~일', '눌러서 그날 체크'],
-          desc: '이번 주에 어떤 루틴이 언제 도는지 한눈에 보고, 점을 눌러 그날 체크를 채울 수 있어요.',
-          routineWeek: true
+          title: '이번 달 루틴 달력',
+          meta: ['월별 요약', '완료한 날 노란 동그라미'],
+          desc: '루틴을 하나라도 마친 날이 노란 동그라미로 채워져요.',
+          routineMonth: true
         },
         {
           id: 'auto',

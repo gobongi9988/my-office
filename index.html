@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=20261201j">
+<link rel="stylesheet" href="styles.css?v=20261201k">
 </head>
 <body>
 <div class="wrap">
@@ -43,6 +43,8 @@
         <div class="hbubble" id="heroBubble"></div>
         <button type="button" class="bmemo" id="heroMemo" data-goto="todo" aria-label="이번 달 TO-DO 메모 — TO-DO 목록으로 이동"></button>
       </div>
+
+      <button type="button" class="rtbarhome" id="rtBarHome" data-rtplayer aria-label="오늘 루틴 — 루틴 플레이어 열기"></button>
 
       <div class="strip" id="strip"></div>
 
@@ -97,6 +99,20 @@
   </footer>
 </div>
 
+<!-- 루틴 플레이어 -->
+<div class="rtsheet" id="rtPlayer" hidden>
+  <div class="rtsheet-panel" role="dialog" aria-modal="true" aria-labelledby="rtPlayerTitle">
+    <div class="rtshead">
+      <div class="rtshead-t">
+        <h2 id="rtPlayerTitle">오늘 루틴</h2>
+        <p id="rtPlayerSub">차례대로 하나씩</p>
+      </div>
+      <button type="button" class="gclose" data-rtplclose aria-label="루틴 플레이어 닫기">✕</button>
+    </div>
+    <div class="rtsbody" id="rtPlayerBody"></div>
+  </div>
+</div>
+
 <!-- 목표 관리 (편집 → 에서 열리는 시트) -->
 <div class="gsheet" id="goalSheet" hidden>
   <div class="gsheet-panel" role="dialog" aria-modal="true" aria-labelledby="goalSheetTitle">
@@ -117,7 +133,7 @@
   <button type="button" class="bnav" data-goto="todo"><span class="ncircle" aria-hidden="true"></span>TO-DO</button>
 </nav>
 
-<script src="data.js?v=20261201j"></script>
-<script src="app.js?v=20261201j"></script>
+<script src="data.js?v=20261201k"></script>
+<script src="app.js?v=20261201k"></script>
 </body>
 </html>
