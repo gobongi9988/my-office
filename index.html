@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=20261201u">
+<link rel="stylesheet" href="styles.css?v=20261201v">
 </head>
 <body>
 <div class="wrap">
@@ -144,13 +144,27 @@
   </div>
 </div>
 
+<!-- 일정 편집 시트 (제목 · 날짜 · 시간 · 색깔) -->
+<div class="gsheet" id="schedSheet" hidden>
+  <div class="gsheet-panel" role="dialog" aria-modal="true" aria-labelledby="schedSheetTitle">
+    <div class="gsheet-head">
+      <div>
+        <h2 id="schedSheetTitle">일정 추가</h2>
+        <p id="schedSheetSub">제목 · 날짜 · 시간 · 색깔</p>
+      </div>
+      <button type="button" class="gclose" data-schedsheetclose aria-label="일정 편집 닫기">✕</button>
+    </div>
+    <div class="gsheet-body schedsheetbody" id="schedSheetBody"></div>
+  </div>
+</div>
+
 <nav class="bottomnav" id="bottomnav" aria-label="주요 화면">
   <button type="button" class="bnav is-on" data-goto="office"><span class="nemoji" aria-hidden="true">🏠</span>홈</button>
   <button type="button" class="bnav" data-goto="schedule"><span class="nemoji" aria-hidden="true">📅</span>일정</button>
   <button type="button" class="bnav" data-goto="todo"><span class="ncircle" aria-hidden="true"></span>TO-DO</button>
 </nav>
 
-<script src="data.js?v=20261201u"></script>
-<script src="app.js?v=20261201u"></script>
+<script src="data.js?v=20261201v"></script>
+<script src="app.js?v=20261201v"></script>
 </body>
 </html>
