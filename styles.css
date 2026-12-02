@@ -883,7 +883,8 @@ body { min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom
 .bmemo-todo {
   right: 3.6%;
   width: 34%;
-  max-height: 37%;
+  max-height: 36%;
+  padding: .46em .8em .5em .74em;
   border: 1px solid #E6D3A6;
   background: linear-gradient(176deg, #FFFDF2 0%, #FBEEC7 100%);
   box-shadow: 0 10px 16px -12px rgba(86, 62, 18, .85), 0 2px 4px -3px rgba(86, 62, 18, .5), 0 1px 0 rgba(255, 255, 255, .9) inset;
@@ -897,6 +898,7 @@ body { min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom
   background: linear-gradient(176deg, #F7FBFF 0%, #D9E9FF 100%);
   box-shadow: 0 14px 20px -12px rgba(31, 64, 120, .6), 0 3px 6px -4px rgba(31, 64, 120, .38), 0 1px 0 rgba(255, 255, 255, .95) inset;
 }
+.bmemo-todo .bmk { font-size: .84em; }
 .bmemo-today .bmdot { border-color: #5B93D6; background: #86BCEF; box-shadow: 0 0 0 2px rgba(59, 130, 246, .16); }
 .bmemo-today .bmk { color: #1D4ED8; }
 .bmemo-today .bmn { color: #2563EB; }
