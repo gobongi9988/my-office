@@ -675,6 +675,7 @@
     todayFlashId = id;
     renderTodaySheet();
     renderHome();
+    renderSnsRoom();
     todayNoteFlash('‘' + text + '’ 추가했어요 — 왼쪽 메모지에 바로 보여요');
     const ni = $('#todaySheetBody .todaytitle');
     if (ni) ni.focus();
@@ -703,11 +704,13 @@
     if (todayEditingId === id) todayEditingId = '';
     renderTodaySheet();
     renderHome();
+    renderSnsRoom();
     todayNoteFlash('삭제했어요');
   }
   function todayStartEdit(id) {
     todayEditingId = id;
-    renderTodaySheet();    const inp = $('#todaySheetBody .todayeditinput');
+    renderTodaySheet();
+    const inp = $('#todaySheetBody .todayeditinput');
     if (inp) { inp.focus(); try { inp.select(); } catch (e) {} }
   }
   function todayCancelEdit() {
