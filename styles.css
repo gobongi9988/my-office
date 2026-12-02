@@ -859,20 +859,16 @@ body { min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom
 .hl-green { color: #2E9E6B; }
 .hl-orange { color: #E07A2B; }
 
-/* ── 히어로 배너 왼쪽 아래 — 이번 달 TO-DO 고정 메모지 ── */
+/* ── 히어로 배너 메모지 두 장 — 왼쪽 '오늘 할 일'(블루) · 오른쪽 '이번 달 TO-DO'(크림) ── */
 .bmemo {
   position: absolute;
-  left: 4%;
   bottom: 3.4%;
-  width: 37%;
+  width: 34%;
   max-width: 290px;
-  max-height: 50%;
+  max-height: 44%;
   display: flex; flex-direction: column; align-items: stretch; gap: .22em;
   padding: .56em .86em .62em .78em;
-  border: 1px solid #E6D3A6;
-  border-radius: 4px 3px 6px 3px;
-  background: linear-gradient(176deg, #FFFDF2 0%, #FBEEC7 100%);
-  box-shadow: 0 10px 16px -12px rgba(86, 62, 18, .85), 0 2px 4px -3px rgba(86, 62, 18, .5), 0 1px 0 rgba(255, 255, 255, .9) inset;
+  border-radius: 4px 3px 8px 3px;
   font: inherit;
   font-size: 9.6px;
   text-align: left;
@@ -883,12 +879,43 @@ body { min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom
   transform: rotate(0deg);
   transition: transform .14s ease, box-shadow .16s ease;
 }
-.bmemo-today {
-  left: auto; right: 4%; width: 30%; max-height: 23%;
-  border-radius: 10px 3px 6px 3px;
-  box-shadow: 0 16px 22px -12px rgba(70, 48, 12, .7), 0 3px 6px -4px rgba(70, 48, 12, .45), 0 1px 0 rgba(255, 255, 255, .9) inset;
+/* 오른쪽 — 이번 달 TO-DO (노란 포스트잇) */
+.bmemo-todo {
+  right: 3.6%;
+  width: 34%;
+  max-height: 23%;
+  border: 1px solid #E6D3A6;
+  background: linear-gradient(176deg, #FFFDF2 0%, #FBEEC7 100%);
+  box-shadow: 0 10px 16px -12px rgba(86, 62, 18, .85), 0 2px 4px -3px rgba(86, 62, 18, .5), 0 1px 0 rgba(255, 255, 255, .9) inset;
 }
-.bmemo-today .bml { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 왼쪽 — 오늘 할 일 (파스텔 블루 포스트잇) */
+.bmemo-today {
+  left: 3.6%;
+  width: 37%;
+  max-height: 50%;
+  border: 1px solid #A8CBF2;
+  background: linear-gradient(176deg, #F7FBFF 0%, #D9E9FF 100%);
+  box-shadow: 0 14px 20px -12px rgba(31, 64, 120, .6), 0 3px 6px -4px rgba(31, 64, 120, .38), 0 1px 0 rgba(255, 255, 255, .95) inset;
+}
+.bmemo-today .bmdot { border-color: #5B93D6; background: #86BCEF; box-shadow: 0 0 0 2px rgba(59, 130, 246, .16); }
+.bmemo-today .bmk { color: #1D4ED8; }
+.bmemo-today .bmn { color: #2563EB; }
+.bmemo-today .bml { color: #1F3A5F; }
+.bmemo-today .bml::before { color: #8AB2DE; }
+.bmemo-today .bml.is-mine { font-weight: 800; }
+.bmemo-today .bml.is-done { color: #94A9BF; }
+.bmemo-today .bml.is-done::before { color: #B4C7DA; }
+.bmemo-today .bml.is-none { color: #6E88A5; }
+.bmemo-today .bmmore { color: #5A80AC; }
+.bmemo-today:hover { box-shadow: 0 18px 24px -12px rgba(31, 64, 120, .7), 0 3px 7px -4px rgba(31, 64, 120, .45), 0 1px 0 rgba(255, 255, 255, .95) inset; }
+.bmemo-today:focus-visible { outline-color: #3B82F6; }
+.bmemo-todo::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 9px;
+  background: linear-gradient(to top, #FBEEC7 45%, rgba(251, 238, 199, 0));
+  pointer-events: none;
+}
+.bmplus { margin-left: auto; flex: none; font-size: .92em; font-weight: 800; line-height: 1; color: #2E6BC0; padding-left: .3em; }
+.bmsep { display: block; height: 0; margin: .14em 0 .18em; border-top: 1px dashed rgba(90, 130, 180, .5); }
 .bmn { margin-left: .18em; font-weight: 800; color: #B08D4E; }
 @supports (container-type: inline-size) {
   .banner { container-type: inline-size; }
@@ -1107,11 +1134,33 @@ body { min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom
 .caldaycolrow { flex-wrap: wrap; gap: 9px; margin: 9px 0 0; }
 .caldaynote { margin: 7px 0 0; font-size: 12px; font-weight: 800; color: #1E7E4C; }
 .caldaynote.is-warn { color: #C0503C; }
+
+/* ── 오늘 할 일 시트 (배너 왼쪽 메모지 탭 → 추가·이름 바꾸기·체크·삭제) ── */
+.today-panel { max-height: 88vh; }
+.todaysheetbody { padding-bottom: 10px; }
+.todayquickwrap { padding: 13px 16px 8px; }
+.todayempty { border-top: none; padding: 3px 16px 10px; font-size: 12.5px; line-height: 1.5; }
+.today-editrow { gap: 8px; align-items: center; }
+.todayeditinput {
+  flex: 1; min-width: 0; height: 38px;
+  border: 1px solid #ADD0F5; border-radius: 10px; background: #F8FBFF;
+  padding: 0 10px; font: inherit; font-size: 14px; color: var(--ink); outline: none;
+}
+.todayeditinput:focus { border-color: #6FA8E8; background: #fff; }
+.today-save, .today-cancel {
+  flex: none; height: 34px; padding: 0 12px; border-radius: 10px;
+  font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+}
+.today-save { border: none; background: #2563EB; color: #fff; }
+.today-cancel { border: 1px solid #E6DCCA; background: #FFFDF8; color: #7A7160; }
+.today-save:active, .today-cancel:active { transform: scale(.97); }
+.todaysheetbody .caldaylist .gghead .ggdot.is-blue { box-shadow: 0 0 0 2px rgba(79, 124, 247, .16); }
 .caldaylist { margin-top: 6px; border-top: 1px solid var(--line-soft); }
 .caldaylist .gghead { padding-top: 11px; }
 .caldaylist .row { padding-top: 10px; padding-bottom: 10px; }
 .ggdot.is-pink { background: #F06292; }
 .ggdot.is-blue { background: #4F7CF7; }
+.ggdot.is-green { background: #2E9E6B; }
 .ggnum { font-weight: 800; color: #B9AF9B; }
 @media (min-width: 720px) {
   .calnav { padding: 14px 16px 10px; }

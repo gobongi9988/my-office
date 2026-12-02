@@ -287,28 +287,49 @@
       '<span class="hsrc">— ' + esc(w.s) + '</span>';
   }
 
-  /* ── 오늘 메모지 — 오늘 날짜 일정 + 오늘 요일 루틴 ── */
+  /* ── 오늘 할 일 — 내가 직접 넣는 항목 (날짜마다 따로, 날짜가 바뀌면 새로 시작) ── */
+  function myTodayKey(d) { return 'mytoday.' + (d || todayStr()); }
+  function loadMyToday(d) {
+    const key = myTodayKey(d);
+    try {
+      const raw = localStorage.getItem(NS + key);
+      const v = raw ? JSON.parse(raw) : null;
+      return Array.isArray(v) ? v : [];
+    } catch (e) { return []; }
+  }
+  function saveMyToday(d, items) {
+    try { localStorage.setItem(NS + myTodayKey(d), JSON.stringify(items)); } catch (e) {}
+  }
+
+  /* ── 오늘 메모지 — 내가 넣은 오늘 할 일 + 오늘 날짜 일정 + 오늘 요일 루틴 ── */
   function todayMemoContent() {
     const today = todayStr();
+    const mine = loadMyToday(today);
     const sched = loadSchedule('schedule').filter((it) => it.date === today);
     const rts = routineTodayList(today);
-    const lines = [];
-    sched.forEach((it) => lines.push({ text: it.text, done: !!it.done }));
-    rts.forEach((rt) => lines.push({ text: rt.text, done: routineDone(rt.id, today) }));
+    const row = (text, done, cls) =>
+      '<span class="bml' + (done ? ' is-done' : '') + (cls ? ' ' + cls : '') + '">' + esc(text) + '</span>';
+    const mineHTML = mine.map((it) => row(it.text, !!it.done, 'is-mine')).join('');
+    const otherRows = [];
+    sched.forEach((it) => otherRows.push(row(it.text, !!it.done, '')));
+    rts.forEach((rt) => otherRows.push(row(rt.text, routineDone(rt.id, today), '')));
+    const otherHTML = otherRows.join('');
+    const total = mine.length + sched.length + rts.length;
+    const open = mine.filter((it) => !it.done).length +
+      sched.filter((it) => !it.done).length +
+      rts.filter((rt) => !routineDone(rt.id, today)).length;
     let body;
-    if (!lines.length) {
-      body = '<span class="bml is-none">오늘 일정 · 루틴 없음</span>';
+    if (!total) {
+      body = '<span class="bml is-none">눌러서 오늘 할 일 추가</span>';
     } else {
-      body = lines.map((l) =>
-        '<span class="bml' + (l.done ? ' is-done' : '') + '">' + esc(l.text) + '</span>'
-      ).join('');
+      body = mineHTML + (mineHTML && otherHTML ? '<span class="bmsep" aria-hidden="true"></span>' : '') + otherHTML;
     }
-    const open = lines.filter((l) => !l.done).length;
     return {
       html: '<span class="bmhead"><span class="bmdot" aria-hidden="true"></span><span class="bmk">오늘 할 일' +
-          (lines.length ? '<span class="bmn">' + lines.length + '</span>' : '') + '</span></span>' +
+          (total ? '<span class="bmn">' + total + '</span>' : '') + '</span>' +
+          '<span class="bmplus" aria-hidden="true">＋</span></span>' +
         '<span class="bmbody">' + body + '</span>',
-      label: '오늘 할 일 메모 — ' + (lines.length ? (open ? '남은 ' + open + '건' : '모두 완료') : '없음') + ' · 일정 탭으로 이동'
+      label: '오늘 할 일 메모 — ' + (total ? (open ? '남은 ' + open + '건' : '모두 완료') : '없음') + ' · 눌러서 직접 추가·수정'
     };
   }
 
@@ -442,7 +463,7 @@
     if (hint) hint.textContent = roomEditing ? '끌어서 이동 · ↑↓' : gridRooms().length + '개 · 끌어서 순서 바꾸기';
   }
 
-  /* 히어로 배너 왼쪽 아래 — 이번 달 TO-DO 고정 메모지 (전체 항목) */
+  /* 히어로 배너 오른쪽 아래 — 이번 달 할 일 고정 메모지 (전체 항목) */
   function homeMemoContent() {
     const m = Number(todoMonth.split('-')[1]);
     const items = loadTodo(todoMonth);
@@ -455,11 +476,12 @@
         '<span class="bml' + (it.done ? ' is-done' : '') + '">' + esc(it.text) + '</span>'
       ).join('');
     }
-    const label = m + '월 TO-DO 메모 — ' +
+    const label = m + '월 할 일 메모 — ' +
       (items.length ? (open.length ? '미완료 ' + open.length + '건' : '모두 완료') : '비어 있음') +
       ' · TO-DO 목록으로 이동';
     return {
-      html: '<span class="bmhead"><span class="bmdot" aria-hidden="true"></span><span class="bmk">' + m + '월 TO-DO</span></span>' +
+      html: '<span class="bmhead"><span class="bmdot" aria-hidden="true"></span><span class="bmk">' + m + '월 할 일' +
+          (items.length ? '<span class="bmn">' + items.length + '</span>' : '') + '</span></span>' +
         '<span class="bmbody">' + body + '</span>',
       label: label
     };
@@ -477,6 +499,189 @@
       todayBtn.innerHTML = t.html;
       todayBtn.setAttribute('aria-label', t.label);
     }
+  }
+
+  /* ── 오늘 할 일 시트 — 배너 왼쪽 메모지를 누르면 바로 열린다 ──
+     내가 넣은 오늘 할 일을 추가 · 이름 바꾸기 · 체크 · 삭제하고, 오늘 일정·루틴도 같이 본다 */
+  let todaySheetOpen = false;
+  let todayEditingId = '';
+  let todayFlashId = '';
+  let todayDraft = '';
+  let todayNoteTimer = null;
+
+  function todayNoteHide() {
+    const p = $('#todayNote');
+    if (p) { p.textContent = ''; p.hidden = true; }
+  }
+  function todayNoteShow(text, warn) {
+    const p = $('#todayNote');
+    if (!p) return;
+    p.textContent = text;
+    p.classList.toggle('is-warn', !!warn);
+    p.hidden = false;
+  }
+  function todayNoteFlash(text, warn) {
+    todayNoteShow(text, warn);
+    clearTimeout(todayNoteTimer);
+    todayNoteTimer = setTimeout(() => { todayNoteHide(); todayFlashId = ''; }, 2400);
+  }
+  function todayQuickHTML() {
+    return '<div class="caldayquickwrap todayquickwrap">' +
+        '<div class="add caldayquick">' +
+          '<input class="todaytitle" type="text" maxlength="90" autocomplete="off" placeholder="예: 병원 예약 전화" value="' + esc(todayDraft) + '" aria-label="오늘 할 일 추가">' +
+          '<button type="button" class="caldayaddbtn" data-todayadd>추가</button>' +
+        '</div>' +
+        '<p class="caldaynote" id="todayNote" role="status" hidden></p>' +
+      '</div>';
+  }
+  function todayRowHTML(it) {
+    if (todayEditingId === it.id) {
+      return '<div class="row today-editrow">' +
+          '<input class="todayeditinput" type="text" maxlength="90" autocomplete="off" value="' + esc(it.text) + '" aria-label="오늘 할 일 이름 바꾸기">' +
+          '<button type="button" class="today-save" data-todaysaveedit="' + esc(it.id) + '">저장</button>' +
+          '<button type="button" class="today-cancel" data-todaycanceledit>취소</button>' +
+        '</div>';
+    }
+    const done = !!it.done;
+    return '<div class="row' + (done ? ' is-done' : '') + (todayFlashId === it.id ? ' is-flash' : '') + '">' +
+        '<button type="button" class="ck' + (done ? ' on' : '') + '" data-todayck="' + esc(it.id) + '" aria-pressed="' + done + '" aria-label="완료 표시">' + checkSVG() + '</button>' +
+        '<div class="grow"><div class="row-top"><span class="row-title">' + esc(it.text) + '</span></div></div>' +
+        '<button type="button" class="edt" data-todayedit="' + esc(it.id) + '" aria-label="오늘 할 일 이름 바꾸기">편집</button>' +
+        '<button type="button" class="del" data-todaydel="' + esc(it.id) + '" aria-label="삭제">✕</button>' +
+      '</div>';
+  }
+  /* 오늘 일정·루틴 행 — 여기서 체크해도 메모지에 바로 반영 */
+  function todayOtherRowHTML(text, done, attr, cls) {
+    return '<div class="row' + (done ? ' is-done' : '') + '">' +
+        '<button type="button" class="ck' + (done ? ' on' : '') + '" ' + attr + ' aria-pressed="' + done + '" aria-label="완료 표시">' + checkSVG() + '</button>' +
+        '<div class="grow"><div class="row-top"><span class="row-title">' + esc(text) + '</span>' +
+          (cls ? '<span class="badge tone-blue">' + esc(cls) + '</span>' : '') + '</div></div>' +
+      '</div>';
+  }
+  function todaySheetBodyHTML() {
+    const d = todayStr();
+    const mine = loadMyToday(d);
+    const sched = loadSchedule('schedule').filter((it) => it.date === d);
+    const rts = routineTodayList(d);
+    const openMine = mine.filter((it) => !it.done).length;
+    let list = '<div class="gghead"><span class="ggdot is-blue"></span>내가 넣은 오늘 할 일 ' +
+      '<span class="ggnum">' + (mine.length ? (openMine ? openMine + ' / ' + mine.length : '모두 완료') : '없음') + '</span></div>';
+    list += mine.length
+      ? mine.map(todayRowHTML).join('')
+      : '<div class="empty todayempty">아직 없어요 — 위에 적고 <b>추가</b>를 누르면 왼쪽 메모지에 바로 보여요.</div>';
+    if (sched.length) {
+      list += '<div class="gghead"><span class="ggdot"></span>오늘 일정 <span class="ggnum">' + sched.length + '</span></div>' +
+        sched.map((it) => todayOtherRowHTML(it.text, !!it.done, 'data-todayschedck="' + esc(it.id) + '"', '')).join('');
+    }
+    if (rts.length) {
+      list += '<div class="gghead"><span class="ggdot is-green"></span>오늘 루틴 <span class="ggnum">' + rts.length + '</span></div>' +
+        rts.map((rt) => todayOtherRowHTML(rt.text, routineDone(rt.id, d), 'data-todayrtck="' + esc(rt.id) + '"', rt.when || '매일')).join('');
+    }
+    return todayQuickHTML() + '<div class="caldaylist">' + list + '</div>';
+  }
+  function openTodaySheet() {
+    const el = $('#todaySheet');
+    if (!el) return;
+    todaySheetOpen = true;
+    todayEditingId = '';
+    todayFlashId = '';
+    todayDraft = '';
+    const sub = $('#todaySheetSub');
+    if (sub) sub.textContent = niceDate(todayStr()) + ' · 추가 · 이름 바꾸기 · 체크';
+    const body = $('#todaySheetBody');
+    if (body) { body.innerHTML = todaySheetBodyHTML(); body.scrollTop = 0; }
+    el.hidden = false;
+    document.body.classList.add('sheet-open');
+  }
+  function closeTodaySheet() {
+    const el = $('#todaySheet');
+    todaySheetOpen = false;
+    todayEditingId = '';
+    todayFlashId = '';
+    todayDraft = '';
+    clearTimeout(todayNoteTimer);
+    if (el) el.hidden = true;
+    if (!document.querySelector('.gsheet:not([hidden])')) document.body.classList.remove('sheet-open');
+  }
+  function renderTodaySheet() {
+    if (!todaySheetOpen) return;
+    const body = $('#todaySheetBody');
+    if (!body) return;
+    const st = body.scrollTop;
+    body.innerHTML = todaySheetBodyHTML();
+    body.scrollTop = st;
+  }
+  /* 추가 — 저장하고 왼쪽 메모지에 그 자리에서 반영 */
+  function submitTodayAdd() {
+    if (!todaySheetOpen) return;
+    const inp = $('#todaySheetBody .todaytitle');
+    const text = String((inp && inp.value) || '').trim();
+    if (!text) {
+      if (inp) inp.focus();
+      todayNoteShow('할 일을 먼저 적어 주세요.', true);
+      return;
+    }
+    const d = todayStr();
+    const id = uid();
+    saveMyToday(d, loadMyToday(d).concat([{ id: id, text: text, done: false }]));
+    todayDraft = '';
+    todayFlashId = id;
+    renderTodaySheet();
+    renderHome();
+    todayNoteFlash('‘' + text + '’ 추가했어요 — 왼쪽 메모지에 바로 보여요');
+    const ni = $('#todaySheetBody .todaytitle');
+    if (ni) ni.focus();
+  }
+  function todayToggle(id) {
+    const d = todayStr();
+    saveMyToday(d, loadMyToday(d).map((it) => it.id === id ? Object.assign({}, it, { done: !it.done }) : it));
+    renderTodaySheet();
+    renderHome();
+  }
+  function todayDelete(id) {
+    const d = todayStr();
+    saveMyToday(d, loadMyToday(d).filter((it) => it.id !== id));
+    if (todayEditingId === id) todayEditingId = '';
+    renderTodaySheet();
+    renderHome();
+    todayNoteFlash('삭제했어요');
+  }
+  function todayStartEdit(id) {
+    todayEditingId = id;
+    renderTodaySheet();
+    const inp = $('#todaySheetBody .todayeditinput');
+    if (inp) { inp.focus(); try { inp.select(); } catch (e) {} }
+  }
+  function todayCancelEdit() {
+    todayEditingId = '';
+    renderTodaySheet();
+  }
+  function submitTodayEdit(id) {
+    const inp = $('#todaySheetBody .todayeditinput');
+    const text = String((inp && inp.value) || '').trim();
+    if (!text) {
+      if (inp) inp.focus();
+      todayNoteShow('이름을 비워 둘 수 없어요.', true);
+      return;
+    }
+    const d = todayStr();
+    saveMyToday(d, loadMyToday(d).map((it) => it.id === id ? Object.assign({}, it, { text: text }) : it));
+    todayEditingId = '';
+    renderTodaySheet();
+    renderHome();
+    todayNoteFlash('이름을 바꿨어요');
+  }
+  /* 오늘 일정·루틴 체크 — 앱 어느 화면에서든 같은 값 */
+  function todayScheduleToggle(id) {
+    write('schedule', loadSchedule('schedule').map((it) => it.id === id ? Object.assign({}, it, { done: !it.done }) : it));
+    renderTodaySheet();
+    renderSched();
+  }
+  function todayRoutineToggle(id) {
+    toggleRoutineDone(id, todayStr());
+    renderTodaySheet();
+    renderRoutine();
+    renderSched();
   }
 
   function renderHome() {
@@ -2365,6 +2570,26 @@
 
   /* ── 이벤트 ── */
   document.addEventListener('click', (e) => {
+    /* 배너 왼쪽 블루 메모지 — 누르면 오늘 할 일 시트가 바로 열린다 */
+    if (e.target.closest('#heroToday')) { openTodaySheet(); return; }
+    /* 오늘 할 일 시트 */
+    if (e.target.closest('[data-todaysheetclose]')) { closeTodaySheet(); return; }
+    if (e.target.id === 'todaySheet') { closeTodaySheet(); return; }
+    if (e.target.closest('[data-todayadd]')) { submitTodayAdd(); return; }
+    const myCk = e.target.closest('[data-todayck]');
+    if (myCk) { todayToggle(myCk.dataset.todayck); return; }
+    const myDel = e.target.closest('[data-todaydel]');
+    if (myDel) { todayDelete(myDel.dataset.todaydel); return; }
+    const myEd = e.target.closest('[data-todayedit]');
+    if (myEd) { todayStartEdit(myEd.dataset.todayedit); return; }
+    const mySave = e.target.closest('[data-todaysaveedit]');
+    if (mySave) { submitTodayEdit(mySave.dataset.todaysaveedit); return; }
+    if (e.target.closest('[data-todaycanceledit]')) { todayCancelEdit(); return; }
+    const mySchedCk = e.target.closest('[data-todayschedck]');
+    if (mySchedCk) { todayScheduleToggle(mySchedCk.dataset.todayschedck); return; }
+    const myRtCk = e.target.closest('[data-todayrtck]');
+    if (myRtCk) { todayRoutineToggle(myRtCk.dataset.todayrtck); return; }
+
     /* 상단 헤더(고봉이 아이콘 · 고봉이 집무실) — 어느 탭에서든 홈 첫 화면으로 */
     if (e.target.closest('#brandHome')) {
       e.preventDefault();
@@ -2994,6 +3219,11 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.target && e.target.closest && e.target.closest('#heroToday')) {
+      e.preventDefault();
+      openTodaySheet();
+      return;
+    }
     const el = e.target && e.target.closest ? e.target.closest('[data-goto][role="button"]') : null;
     if (!el) return;
     e.preventDefault();
@@ -3222,6 +3452,23 @@
   });
 
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && todaySheetOpen && e.target.classList && e.target.classList.contains('todaytitle')) {
+      e.preventDefault();
+      submitTodayAdd();
+      return;
+    }
+    if (todaySheetOpen && e.target.classList && e.target.classList.contains('todayeditinput')) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitTodayEdit(todayEditingId);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        todayCancelEdit();
+        return;
+      }
+    }
     if (e.key === 'Enter' && calDayOpen && e.target.classList &&
         (e.target.classList.contains('caldaytitle') || e.target.classList.contains('caldaywhen'))) {
       e.preventDefault();
@@ -3248,6 +3495,11 @@
     if (e.key === 'Escape' && calDayOpen) {
       e.preventDefault();
       closeCalDaySheet();
+      return;
+    }
+    if (e.key === 'Escape' && todaySheetOpen) {
+      e.preventDefault();
+      closeTodaySheet();
     }
   });
 
@@ -3256,6 +3508,9 @@
     if (calDayOpen && e.target.classList) {
       if (e.target.classList.contains('caldaytitle')) calDayDraft.text = e.target.value;
       if (e.target.classList.contains('caldaywhen')) calDayDraft.when = e.target.value;
+    }
+    if (todaySheetOpen && e.target.classList && e.target.classList.contains('todaytitle')) {
+      todayDraft = e.target.value;
     }
     if (e.target.classList && e.target.classList.contains('autotime') && autoDraft) {
       autoDraft.time = e.target.value;
