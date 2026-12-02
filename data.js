@@ -136,9 +136,10 @@ window.OFFICE = {
       id: 'sns',
       emoji: '🎬',
       name: 'SNS',
-      sub: '블로그 · 릴스 · 쇼츠',
+      sub: '블로그 · 릴스 · 체험단',
       tone: 'purple',
-      map: { at: [31, 57], note: '쇼츠 2편 · 블로그 체험단' },
+      tiles: true,
+      map: { at: [31, 57], note: '릴스 대본 · 블로그 체험단' },
       parts: [
         {
           id: 'bara',
@@ -231,25 +232,6 @@ window.OFFICE = {
               { text: '아침 브리핑에서 미달 공고 3~5개 받기', done: false },
               { text: '여행·숙박·체험 먼저 → 노원구, 그다음 서울 강북·강남권', done: false },
               { text: '고른 것만 신청 → 방문·포스팅 일정 체크', done: false }
-            ]
-          }
-        },
-        {
-          id: 'shorts',
-          icon: '🎞️',
-          tone: 'red',
-          title: '유튜브 쇼츠',
-          meta: ['해외 이슈 · 랭킹 썰', '발그림 5컷'],
-          desc: '1편은 끝났고 2편 대본까지 나왔어요. 다음은 2편 녹음·편집.',
-          list: {
-            id: 'sns-shorts',
-            placeholder: '다음 편 소재, 대본 아이디어',
-            seed: [
-              { text: '방향 — 해외 이슈·재밌는 랭킹 썰', done: true },
-              { text: '1편 5컷 완성 — 플로리다 다이아 절도', done: true },
-              { text: '캐릭터 확정 — 살구색 발그림', done: true },
-              { text: '2편 대본 완료 — 오피스텔 썰', done: true },
-              { text: '2편 녹음·편집 (캡컷)', done: false }
             ]
           }
         }

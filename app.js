@@ -243,7 +243,7 @@
 
   const CARD_INFO = {
     study: { badge: '234장', lines: ['IP 수첩 · 영어 노트', '월·수·금 08:30 모닝 패키지'] },
-    sns: { badge: '2편', lines: ['블로그 · 릴스 · 쇼츠', '바라클라바 릴스 대본 · 채널 확장'] },
+    sns: { badge: '4건', lines: ['블로그 · 릴스 · 체험단', '바라클라바 릴스 대본 · 상품 등록'] },
     health: { badge: '', lines: ['생리 케어 · 몸풀기 · 관리', '오늘 {{day}}요일 컨디션 체크'] },
     faith: { badge: '21권', lines: ['감사·기도 · 관심도서 21권', '요즘은 철학·에세이'] }
   };
@@ -288,8 +288,7 @@
   }
 
   /* ── 오늘 할 일 — 내가 직접 넣는 항목 (날짜마다 따로, 날짜가 바뀌면 새로 시작) ── */
-  function myTodayKey(d) { return 'mytoday.' + (d || todayStr()); }
-  function loadMyToday(d) {
+  function myTodayKey(d) { return 'mytoday.' + (d || todayStr()); }  function loadMyToday(d) {
     const key = myTodayKey(d);
     try {
       const raw = localStorage.getItem(NS + key);
@@ -299,6 +298,42 @@
   }
   function saveMyToday(d, items) {
     try { localStorage.setItem(NS + myTodayKey(d), JSON.stringify(items)); } catch (e) {}
+  }
+  /* SNS 건이 오늘 할 일에 이미 담겼는지 (건 id 또는 같은 제목) */
+  function todayItemFor(partId, title) {
+    return loadMyToday(todayStr()).filter((it) =>
+      (it.src && it.src === partId) || (!it.src && it.text === title)
+    )[0] || null;
+  }
+  /* SNS 건 → 오늘 할 일 담기/빼기 (중복 방지) */
+  function toggleTodayFromPart(partId) {
+    const room = snsRoom();
+    const part = room ? room.parts.filter((p) => p.id === partId)[0] : null;
+    if (!part) return;
+    const d = todayStr();
+    const items = loadMyToday(d);
+    const hit = todayItemFor(partId, part.title);
+    if (hit) {
+      saveMyToday(d, items.filter((it) => it.id !== hit.id));
+    } else {
+      saveMyToday(d, [{ id: uid(), text: part.title, done: false, src: part.id }].concat(items));
+    }
+    renderHome();
+    renderSnsRoom();
+    const btn = $('#partSheetBody [data-snsadd]');
+    if (btn && partSheetId) {
+      const now = !!todayItemFor(part.id, part.title);
+      btn.textContent = now ? '✓ 오늘 할 일 담김' : '＋ 오늘 할 일에 추가';
+      btn.classList.toggle('is-in', now);
+      btn.setAttribute('aria-pressed', String(now));
+    }
+    const note = $('#partSheetMsg');
+    if (note) {
+      note.textContent = hit ? '오늘 할 일에서 뺐어요' : '오늘 할 일에 담았어요 — 홈 왼쪽 메모지에 바로 보여요';
+      note.hidden = false;
+      clearTimeout(toggleTodayFromPart.tm);
+      toggleTodayFromPart.tm = setTimeout(() => { note.hidden = true; }, 2400);
+    }
   }
 
   /* ── 오늘 메모지 — 내가 넣은 오늘 할 일 + 오늘 날짜 일정 + 오늘 요일 루틴 ── */
@@ -508,6 +543,7 @@
   let todayFlashId = '';
   let todayDraft = '';
   let todayNoteTimer = null;
+  let todayOrdering = false;   /* 순서(우선순위) 편집 중 */
 
   function todayNoteHide() {
     const p = $('#todayNote');
@@ -534,7 +570,7 @@
         '<p class="caldaynote" id="todayNote" role="status" hidden></p>' +
       '</div>';
   }
-  function todayRowHTML(it) {
+  function todayRowHTML(it, i, total) {
     if (todayEditingId === it.id) {
       return '<div class="row today-editrow">' +
           '<input class="todayeditinput" type="text" maxlength="90" autocomplete="off" value="' + esc(it.text) + '" aria-label="오늘 할 일 이름 바꾸기">' +
@@ -543,11 +579,18 @@
         '</div>';
     }
     const done = !!it.done;
+    const tail = todayOrdering
+      ? '<span class="today-move">' +
+          '<button type="button" class="sarrow" data-todaymove="-1" data-todayid="' + esc(it.id) + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="' + esc(it.text) + ' 우선순위 위로">↑</button>' +
+          '<button type="button" class="sarrow" data-todaymove="1" data-todayid="' + esc(it.id) + '"' + (i === total - 1 ? ' disabled' : '') + ' aria-label="' + esc(it.text) + ' 우선순위 아래로">↓</button>' +
+        '</span>'
+      : '<button type="button" class="edt" data-todayedit="' + esc(it.id) + '" aria-label="오늘 할 일 이름 바꾸기">편집</button>' +
+        '<button type="button" class="del" data-todaydel="' + esc(it.id) + '" aria-label="삭제">✕</button>';
     return '<div class="row' + (done ? ' is-done' : '') + (todayFlashId === it.id ? ' is-flash' : '') + '">' +
         '<button type="button" class="ck' + (done ? ' on' : '') + '" data-todayck="' + esc(it.id) + '" aria-pressed="' + done + '" aria-label="완료 표시">' + checkSVG() + '</button>' +
+        (todayOrdering && i < 3 ? '<span class="today-rank r' + (i + 1) + '">' + (i + 1) + '순위</span>' : '') +
         '<div class="grow"><div class="row-top"><span class="row-title">' + esc(it.text) + '</span></div></div>' +
-        '<button type="button" class="edt" data-todayedit="' + esc(it.id) + '" aria-label="오늘 할 일 이름 바꾸기">편집</button>' +
-        '<button type="button" class="del" data-todaydel="' + esc(it.id) + '" aria-label="삭제">✕</button>' +
+        tail +
       '</div>';
   }
   /* 오늘 일정·루틴 행 — 여기서 체크해도 메모지에 바로 반영 */
@@ -565,9 +608,11 @@
     const rts = routineTodayList(d);
     const openMine = mine.filter((it) => !it.done).length;
     let list = '<div class="gghead"><span class="ggdot is-blue"></span>내가 넣은 오늘 할 일 ' +
-      '<span class="ggnum">' + (mine.length ? (openMine ? openMine + ' / ' + mine.length : '모두 완료') : '없음') + '</span></div>';
+      '<span class="ggnum">' + (mine.length ? (openMine ? openMine + ' / ' + mine.length : '모두 완료') : '없음') + '</span>' +
+      (mine.length > 1 ? '<button type="button" class="ordersm' + (todayOrdering ? ' is-on' : '') + '" data-todayorder aria-pressed="' + todayOrdering + '">' + (todayOrdering ? '완료' : '순서') + '</button>' : '') +
+      '</div>';
     list += mine.length
-      ? mine.map(todayRowHTML).join('')
+      ? mine.map((it, i) => todayRowHTML(it, i, mine.length)).join('')
       : '<div class="empty todayempty">아직 없어요 — 위에 적고 <b>추가</b>를 누르면 왼쪽 메모지에 바로 보여요.</div>';
     if (sched.length) {
       list += '<div class="gghead"><span class="ggdot"></span>오늘 일정 <span class="ggnum">' + sched.length + '</span></div>' +
@@ -584,6 +629,7 @@
     if (!el) return;
     todaySheetOpen = true;
     todayEditingId = '';
+    todayOrdering = false;
     todayFlashId = '';
     todayDraft = '';
     const sub = $('#todaySheetSub');
@@ -597,6 +643,7 @@
     const el = $('#todaySheet');
     todaySheetOpen = false;
     todayEditingId = '';
+    todayOrdering = false;
     todayFlashId = '';
     todayDraft = '';
     clearTimeout(todayNoteTimer);
@@ -638,6 +685,18 @@
     renderTodaySheet();
     renderHome();
   }
+  /* 위/아래로 옮기면 그 순서가 우선순위로 저장되고 메모지도 그 순서대로 */
+  function moveMyToday(id, delta) {
+    const d = todayStr();
+    const items = loadMyToday(d).slice();
+    const from = items.map((it) => it.id).indexOf(id);
+    const to = from + delta;
+    if (from < 0 || to < 0 || to >= items.length) return;
+    items.splice(to, 0, items.splice(from, 1)[0]);
+    saveMyToday(d, items);
+    renderTodaySheet();
+    renderHome();
+  }
   function todayDelete(id) {
     const d = todayStr();
     saveMyToday(d, loadMyToday(d).filter((it) => it.id !== id));
@@ -648,8 +707,7 @@
   }
   function todayStartEdit(id) {
     todayEditingId = id;
-    renderTodaySheet();
-    const inp = $('#todaySheetBody .todayeditinput');
+    renderTodaySheet();    const inp = $('#todaySheetBody .todayeditinput');
     if (inp) { inp.focus(); try { inp.select(); } catch (e) {} }
   }
   function todayCancelEdit() {
@@ -2384,6 +2442,19 @@
     const meta = (part.meta || []).length
       ? '<p class="meta-line">' + esc(part.meta.join(' · ')) + '</p>'
       : '';
+    return (
+      '<article class="card part' + ((part.table || part.scenes || part.facts || part.cycle || part.routineToday || part.routineMonth || part.automation) ? ' wide' : '') + '" data-part-id="' + key + '" id="' + key + '">' +
+        '<header class="part-head">' +
+          '<span class="icon tone-' + (part.tone || room.tone) + '">' + (part.icon || room.emoji) + '</span>' +
+          '<div class="part-title"><h3>' + esc(part.title) + '</h3>' + meta + '</div>' +
+        '</header>' +
+        partInnerHTML(room, part) +
+      '</article>'
+    );
+  }
+
+  /* 카드·시트에 공통으로 들어가는 내용 — 링크 · 표 · 대본 · 정보 · 목록 */
+  function partInnerHTML(room, part) {
     const link = part.link
       ? '<a class="linkbtn" href="' + esc(part.link.href) + '" target="_blank" rel="noopener">' + esc(part.link.label) + ' ↗</a>'
       : '';
@@ -2445,28 +2516,144 @@
                   '</form>'
                 : '')))));
 
-    return (
-      '<article class="card part' + ((part.table || part.scenes || part.facts || part.cycle || part.routineToday || part.routineMonth || part.automation) ? ' wide' : '') + '" data-part-id="' + key + '" id="' + key + '">' +
-        '<header class="part-head">' +
-          '<span class="icon tone-' + (part.tone || room.tone) + '">' + (part.icon || room.emoji) + '</span>' +
-          '<div class="part-title"><h3>' + esc(part.title) + '</h3>' + meta + '</div>' +
-        '</header>' +
-        (link || goTo ? '<div class="linkrow">' + link + goTo + '</div>' : '') +
-        shortcutsHTML(part) +
-        table + books + scenes + facts + body +
-      '</article>'
-    );
+    return (link || goTo ? '<div class="linkrow">' + link + goTo + '</div>' : '') +
+      shortcutsHTML(part) + table + books + scenes + facts + body;
+  }
+
+  /* ── 방 화면 ── */
+  const SNS_ROOM_ID = 'sns';
+  const SNS_ORDER_KEY = 'snsOrder';
+  let snsEditing = false;
+  function snsRoom() { return D.rooms.filter((r) => r.id === SNS_ROOM_ID)[0]; }
+
+  /* 저장된 우선순위(배열 순서) → 지금 있는 건만 남기고 새 건은 뒤에 붙인다 */
+  function orderedSnsParts(parts) {
+    const ids = parts.map((p) => p.id);
+    const saved = read(SNS_ORDER_KEY, null);
+    const order = (Array.isArray(saved) ? saved : []).filter((id, i) => ids.indexOf(id) >= 0 && (Array.isArray(saved) ? saved : []).indexOf(id) === i);
+    ids.forEach((id) => { if (order.indexOf(id) === -1) order.push(id); });
+    const byId = {};
+    parts.forEach((p) => { byId[p.id] = p; });
+    return order.map((id) => byId[id]).filter(Boolean);
+  }
+  /* 한 줄 요약 — 아이콘 타일 아래에 들어가는 상태 */
+  function partSummary(part) {
+    if (part.statusList) {
+      const items = loadStatus(part.statusList.id);
+      if (!items.length) return '아직 없음';
+      const last = part.statusList.statuses.length - 1;
+      const doing = items.filter((it) => (it.status || 0) < last).length;
+      return doing ? '진행 ' + doing + ' · 완료 ' + (items.length - doing) : '완료 ' + items.length;
+    }
+    if (part.list) {
+      const items = loadList(part.list.id);
+      if (!items.length) return '할 일 없음';
+      const open = items.filter((it) => !it.done).length;
+      return open ? '할 일 ' + open + '개 남음' : '모두 완료';
+    }
+    if (part.scenes) return '장면 ' + part.scenes.length + '컷 대본';
+    if ((part.meta || []).length) return part.meta[0];
+    return '자세히 보기';
+  }
+  function snsTileHTML(room, part, i, total) {
+    const rank = i + 1;
+    const tag = rank <= 3 ? '<span class="strank r' + rank + '">' + rank + '순위</span>' : '';
+    const inToday = !!todayItemFor(part.id, part.title);
+    const addBtn = snsEditing ? ''
+      : '<button type="button" class="stadd' + (inToday ? ' is-in' : '') + '" data-snsadd="' + esc(part.id) + '" aria-pressed="' + inToday + '" aria-label="' + esc(part.title + (inToday ? ' — 오늘 할 일에서 빼기' : ' — 오늘 할 일에 추가')) + '">' +
+          (inToday ? '✓ 담김' : '＋ 오늘 할 일') + '</button>';
+    const move = snsEditing
+      ? '<span class="stmove">' +
+          '<button type="button" class="sarrow" data-snsmove="-1" data-snsid="' + esc(part.id) + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="' + esc(part.title) + ' 우선순위 위로">↑</button>' +
+          '<button type="button" class="sarrow" data-snsmove="1" data-snsid="' + esc(part.id) + '"' + (i === total - 1 ? ' disabled' : '') + ' aria-label="' + esc(part.title) + ' 우선순위 아래로">↓</button>' +
+        '</span>'
+      : '<span class="stgo" aria-hidden="true">→</span>';
+    return '<div class="snstile' + (snsEditing ? ' is-editing' : '') + '" id="' + esc(room.id + '-' + part.id) + '" role="button" tabindex="0"' +
+        ' data-snsopen="' + esc(part.id) + '" data-snsid="' + esc(part.id) + '" aria-label="' + esc(rank + '순위 · ' + part.title + ' — ' + partSummary(part) + ' · 눌러서 자세히') + '">' +
+        tag +
+        '<span class="icon tone-' + esc(part.tone || room.tone) + '">' + (part.icon || room.emoji) + '</span>' +
+        '<b class="sttitle">' + esc(part.title) + '</b>' +
+        '<span class="stsum">' + esc(partSummary(part)) + '</span>' +
+        addBtn +
+        move +
+      '</div>';
+  }
+  function snsGridHTML(room) {
+    const parts = orderedSnsParts(room.parts);
+    return '<div class="snsbar">' +
+        '<span class="snshint">' + parts.length + '건 · 위에서부터 우선순위 · 누르면 자세히</span>' +
+        '<button type="button" class="orderedit" data-snsedit aria-pressed="' + snsEditing + '" aria-label="SNS 우선순위 순서 편집">' + (snsEditing ? '완료' : '순서 편집') + '</button>' +
+      '</div>' +
+      '<div class="tilegrid' + (snsEditing ? ' is-editing' : '') + '" id="snsGrid">' +
+        parts.map((p, i) => snsTileHTML(room, p, i, parts.length)).join('') +
+      '</div>' +
+      (snsEditing ? '<p class="snshint ends">↑↓ 로 순서를 바꾸면 그 순서가 우선순위로 저장돼요</p>' : '');
+  }
+  /* 순서를 바꾸면 즉시 저장하고 그 순서대로 다시 그린다 */
+  function moveSnsPart(id, delta) {
+    const room = snsRoom();
+    if (!room) return;
+    const order = orderedSnsParts(room.parts).map((p) => p.id);
+    const from = order.indexOf(id);
+    const to = from + delta;
+    if (from < 0 || to < 0 || to >= order.length) return;
+    order.splice(to, 0, order.splice(from, 1)[0]);
+    write(SNS_ORDER_KEY, order);
+    renderSnsRoom();
+  }
+  function renderSnsRoom() {
+    const room = snsRoom();
+    const sec = $('#tab-' + SNS_ROOM_ID);
+    if (room && sec) sec.innerHTML = roomHTML(room);
+  }
+
+  /* ── 건 상세 시트 — 타일을 누르면 열린다 ── */
+  let partSheetId = '';
+  function partSheetHTML(room, part) {
+    const inToday = !!todayItemFor(part.id, part.title);
+    return '<div class="part" data-partsheet="' + esc(part.id) + '">' +
+      '<div class="partact">' +
+        '<button type="button" class="todayaddbig' + (inToday ? ' is-in' : '') + '" data-snsadd="' + esc(part.id) + '" aria-pressed="' + inToday + '">' +
+          (inToday ? '✓ 오늘 할 일 담김' : '＋ 오늘 할 일에 추가') + '</button>' +
+        '<p class="partactmsg" id="partSheetMsg" role="status" hidden></p>' +
+      '</div>' +
+      ((part.meta || []).length ? '<p class="meta-line pmeta">' + esc(part.meta.join(' · ')) + '</p>' : '') +
+      (part.desc ? '<p class="pdesc">' + esc(part.desc) + '</p>' : '') +
+      partInnerHTML(room, part) +
+      '</div>';
+  }
+  function openPartSheet(partId) {
+    const room = snsRoom();
+    const part = room ? room.parts.filter((p) => p.id === partId)[0] : null;
+    if (!part) return;
+    partSheetId = partId;
+    const t = $('#partSheetTitle');
+    if (t) t.textContent = part.title;
+    const sub = $('#partSheetSub');
+    if (sub) sub.textContent = 'SNS · ' + partSummary(part);
+    const body = $('#partSheetBody');
+    if (body) { body.innerHTML = partSheetHTML(room, part); body.scrollTop = 0; }
+    const el = $('#partSheet');
+    if (el) el.hidden = false;
+    document.body.classList.add('sheet-open');
+  }
+  function closePartSheet() {
+    const el = $('#partSheet');
+    partSheetId = '';
+    if (el) el.hidden = true;
+    if (!document.querySelector('.gsheet:not([hidden])')) document.body.classList.remove('sheet-open');
+    renderSnsRoom();
   }
 
   function roomHTML(room) {
-    return (
+    const head =
       '<div class="backrow"><button type="button" class="backbtn" data-goto="office">← 홈</button><span class="backtitle">' + esc(room.name) + '</span></div>' +
       '<div class="roomhead">' +
         '<span class="ricon tone-' + room.tone + '">' + room.emoji + '</span>' +
         '<div class="rtext"><h2>' + esc(room.name) + '</h2></div>' +
-      '</div>' +
-      room.parts.map((p) => partHTML(room, p)).join('')
-    );
+      '</div>';
+    if (room.tiles) return head + snsGridHTML(room);
+    return head + room.parts.map((p) => partHTML(room, p)).join('');
   }
 
   /* ── 검색 ── */
@@ -2553,6 +2740,11 @@
       renderSched();
     }
     if (partKey) {
+      /* SNS 건은 카드 대신 상세 시트로 바로 */
+      if (tabId === SNS_ROOM_ID && partKey.indexOf(SNS_ROOM_ID + '-') === 0) {
+        openPartSheet(partKey.slice(SNS_ROOM_ID.length + 1));
+        return;
+      }
       const el = document.getElementById(partKey);
       if (el) {
         setTimeout(() => {
@@ -2570,12 +2762,37 @@
 
   /* ── 이벤트 ── */
   document.addEventListener('click', (e) => {
+    /* SNS 건 타일 — 누르면 상세 시트, 순서 편집 중에는 화살표만 */
+    const snsMove = e.target.closest('[data-snsmove]');
+    if (snsMove) {
+      moveSnsPart(snsMove.dataset.snsid, Number(snsMove.dataset.snsmove) || 0);
+      return;
+    }
+    if (e.target.closest('[data-snsedit]')) {
+      snsEditing = !snsEditing;
+      renderSnsRoom();
+      return;
+    }
+    const snsAdd = e.target.closest('[data-snsadd]');
+    if (snsAdd) { toggleTodayFromPart(snsAdd.dataset.snsadd); return; }
+    const snsTile = e.target.closest('[data-snsopen]');
+    if (snsTile) {
+      if (snsEditing) return;
+      openPartSheet(snsTile.dataset.snsopen);
+      return;
+    }
+    if (e.target.closest('[data-partsheetclose]')) { closePartSheet(); return; }
+    if (e.target.id === 'partSheet') { closePartSheet(); return; }
+
     /* 배너 왼쪽 블루 메모지 — 누르면 오늘 할 일 시트가 바로 열린다 */
     if (e.target.closest('#heroToday')) { openTodaySheet(); return; }
     /* 오늘 할 일 시트 */
     if (e.target.closest('[data-todaysheetclose]')) { closeTodaySheet(); return; }
     if (e.target.id === 'todaySheet') { closeTodaySheet(); return; }
     if (e.target.closest('[data-todayadd]')) { submitTodayAdd(); return; }
+    if (e.target.closest('[data-todayorder]')) { todayOrdering = !todayOrdering; todayEditingId = ''; renderTodaySheet(); return; }
+    const myMov = e.target.closest('[data-todaymove]');
+    if (myMov) { moveMyToday(myMov.dataset.todayid, Number(myMov.dataset.todaymove) || 0); return; }
     const myCk = e.target.closest('[data-todayck]');
     if (myCk) { todayToggle(myCk.dataset.todayck); return; }
     const myDel = e.target.closest('[data-todaydel]');
@@ -3219,6 +3436,12 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.target && e.target.closest && e.target.closest('[data-snsopen]')) {
+      const tile = e.target.closest('[data-snsopen]');
+      e.preventDefault();
+      if (!snsEditing) openPartSheet(tile.dataset.snsopen);
+      return;
+    }
     if (e.target && e.target.closest && e.target.closest('#heroToday')) {
       e.preventDefault();
       openTodaySheet();
@@ -3500,6 +3723,17 @@
     if (e.key === 'Escape' && todaySheetOpen) {
       e.preventDefault();
       closeTodaySheet();
+      return;
+    }
+    if (e.key === 'Escape' && partSheetId) {
+      e.preventDefault();
+      closePartSheet();
+      return;
+    }
+    if (e.key === 'Escape' && snsEditing) {
+      e.preventDefault();
+      snsEditing = false;
+      renderSnsRoom();
     }
   });
 
