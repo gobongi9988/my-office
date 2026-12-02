@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=20261202h">
+<link rel="stylesheet" href="styles.css?v=20261202i">
 </head>
 <body>
 <div class="wrap">
@@ -84,6 +84,18 @@
 
     <!-- TO-DO -->
     <section class="tab" id="tab-todo" aria-label="TO-DO">
+      <!-- 오늘 할 일 — 홈 왼쪽 메모지 · 오늘 할 일 시트와 같은 목록(실시간 동기화) -->
+      <section class="card todaytodo" id="todoTodayCard" aria-label="오늘 할 일">
+        <div class="card-head">
+          <span class="icon tone-blue"><span class="cdot" aria-hidden="true"></span></span>
+          <div class="card-title">
+            <h3>오늘 할 일</h3>
+            <p id="todoTodaySub">홈 메모지와 같이 바뀝니다</p>
+          </div>
+          <button type="button" class="headbtn" id="todoTodayOrderBtn" data-todayorder aria-pressed="false" hidden>순서</button>
+        </div>
+        <div id="todoTodayBody" data-todaywrap="todo"></div>
+      </section>
       <section class="card todo" id="todoCard">
         <div class="card-head">
           <span class="icon tone-green"><span class="cdot" aria-hidden="true"></span></span>
@@ -170,7 +182,7 @@
       </div>
       <button type="button" class="gclose" data-todaysheetclose aria-label="오늘 할 일 닫기">✕</button>
     </div>
-    <div class="gsheet-body todaysheetbody" id="todaySheetBody"></div>
+    <div class="gsheet-body todaysheetbody" id="todaySheetBody" data-todaywrap="sheet"></div>
   </div>
 </div>
 
@@ -208,7 +220,7 @@
   <button type="button" class="bnav" data-goto="todo"><span class="ncircle" aria-hidden="true"></span>TO-DO</button>
 </nav>
 
-<script src="data.js?v=20261202h"></script>
-<script src="app.js?v=20261202h"></script>
+<script src="data.js?v=20261202i"></script>
+<script src="app.js?v=20261202i"></script>
 </body>
 </html>

@@ -318,8 +318,7 @@
     } else {
       saveMyToday(d, [{ id: uid(), text: part.title, done: false, src: part.id }].concat(items));
     }
-    renderHome();
-    renderSnsRoom();
+    refreshTodayAll();
     const btn = $('#partSheetBody [data-snsadd]');
     if (btn && partSheetId) {
       const now = !!todayItemFor(part.id, part.title);
@@ -336,23 +335,19 @@
     }
   }
 
-  /* ── 오늘 메모지 — 내가 넣은 오늘 할 일 + 오늘 날짜 일정 + 오늘 요일 루틴 ── */
+  /* ── 오늘 메모지 — 내가 넣은 오늘 할 일 + 오늘 날짜 일정 ──
+     일일 루틴은 홈 배너 바로 아래 '일일 루틴' 카드가 따로 보여 주므로 메모지에는 넣지 않는다 */
   function todayMemoContent() {
     const today = todayStr();
     const mine = loadMyToday(today);
     const sched = loadSchedule('schedule').filter((it) => it.date === today);
-    const rts = routineTodayList(today);
     const row = (text, done, cls) =>
       '<span class="bml' + (done ? ' is-done' : '') + (cls ? ' ' + cls : '') + '">' + esc(text) + '</span>';
     const mineHTML = mine.map((it) => row(it.text, !!it.done, 'is-mine')).join('');
-    const otherRows = [];
-    sched.forEach((it) => otherRows.push(row(it.text, !!it.done, '')));
-    rts.forEach((rt) => otherRows.push(row(rt.text, routineDone(rt.id, today), '')));
-    const otherHTML = otherRows.join('');
-    const total = mine.length + sched.length + rts.length;
+    const otherHTML = sched.map((it) => row(it.text, !!it.done, '')).join('');
+    const total = mine.length + sched.length;
     const open = mine.filter((it) => !it.done).length +
-      sched.filter((it) => !it.done).length +
-      rts.filter((rt) => !routineDone(rt.id, today)).length;
+      sched.filter((it) => !it.done).length;
     let body;
     if (!total) {
       body = '<span class="bml is-none">눌러서 오늘 할 일 추가</span>';
@@ -537,7 +532,8 @@
   }
 
   /* ── 오늘 할 일 시트 — 배너 왼쪽 메모지를 누르면 바로 열린다 ──
-     내가 넣은 오늘 할 일을 추가 · 이름 바꾸기 · 체크 · 삭제하고, 오늘 일정·루틴도 같이 본다 */
+     내가 넣은 오늘 할 일을 추가 · 이름 바꾸기 · 체크 · 삭제하고, 오늘 일정도 같이 본다
+     (일일 루틴은 홈 '일일 루틴' 카드에서 관리하므로 여기서도 빼 둔다) */
   let todaySheetOpen = false;
   let todayEditingId = '';
   let todayFlashId = '';
@@ -605,7 +601,6 @@
     const d = todayStr();
     const mine = loadMyToday(d);
     const sched = loadSchedule('schedule').filter((it) => it.date === d);
-    const rts = routineTodayList(d);
     const openMine = mine.filter((it) => !it.done).length;
     let list = '<div class="gghead"><span class="ggdot is-blue"></span>내가 넣은 오늘 할 일 ' +
       '<span class="ggnum">' + (mine.length ? (openMine ? openMine + ' / ' + mine.length : '모두 완료') : '없음') + '</span>' +
@@ -617,10 +612,6 @@
     if (sched.length) {
       list += '<div class="gghead"><span class="ggdot"></span>오늘 일정 <span class="ggnum">' + sched.length + '</span></div>' +
         sched.map((it) => todayOtherRowHTML(it.text, !!it.done, 'data-todayschedck="' + esc(it.id) + '"', '')).join('');
-    }
-    if (rts.length) {
-      list += '<div class="gghead"><span class="ggdot is-green"></span>오늘 루틴 <span class="ggnum">' + rts.length + '</span></div>' +
-        rts.map((rt) => todayOtherRowHTML(rt.text, routineDone(rt.id, d), 'data-todayrtck="' + esc(rt.id) + '"', rt.when || '매일')).join('');
     }
     return todayQuickHTML() + '<div class="caldaylist">' + list + '</div>';
   }
@@ -658,6 +649,13 @@
     body.innerHTML = todaySheetBodyHTML();
     body.scrollTop = st;
   }
+  /* 오늘 할 일이 바뀌면 홈 메모지 · 오늘 할 일 시트 · TO-DO 탭 '오늘 할 일' 카드가 같은 값을 즉시 본다 */
+  function refreshTodayAll() {
+    renderTodaySheet();
+    renderTodoToday();
+    renderHome();
+    renderSnsRoom();
+  }
   /* 추가 — 저장하고 왼쪽 메모지에 그 자리에서 반영 */
   function submitTodayAdd() {
     if (!todaySheetOpen) return;
@@ -673,9 +671,7 @@
     saveMyToday(d, loadMyToday(d).concat([{ id: id, text: text, done: false }]));
     todayDraft = '';
     todayFlashId = id;
-    renderTodaySheet();
-    renderHome();
-    renderSnsRoom();
+    refreshTodayAll();
     todayNoteFlash('‘' + text + '’ 추가했어요 — 왼쪽 메모지에 바로 보여요');
     const ni = $('#todaySheetBody .todaytitle');
     if (ni) ni.focus();
@@ -683,8 +679,7 @@
   function todayToggle(id) {
     const d = todayStr();
     saveMyToday(d, loadMyToday(d).map((it) => it.id === id ? Object.assign({}, it, { done: !it.done }) : it));
-    renderTodaySheet();
-    renderHome();
+    refreshTodayAll();
   }
   /* 위/아래로 옮기면 그 순서가 우선순위로 저장되고 메모지도 그 순서대로 */
   function moveMyToday(id, delta) {
@@ -695,30 +690,29 @@
     if (from < 0 || to < 0 || to >= items.length) return;
     items.splice(to, 0, items.splice(from, 1)[0]);
     saveMyToday(d, items);
-    renderTodaySheet();
-    renderHome();
+    refreshTodayAll();
   }
   function todayDelete(id) {
     const d = todayStr();
     saveMyToday(d, loadMyToday(d).filter((it) => it.id !== id));
     if (todayEditingId === id) todayEditingId = '';
-    renderTodaySheet();
-    renderHome();
-    renderSnsRoom();
+    refreshTodayAll();
     todayNoteFlash('삭제했어요');
   }
-  function todayStartEdit(id) {
+  /* 고친 칸을 연 화면(시트 또는 TO-DO 카드) 안에서 바로 입력칸에 초점을 준다 */
+  function todayStartEdit(id, scopeEl) {
     todayEditingId = id;
-    renderTodaySheet();
-    const inp = $('#todaySheetBody .todayeditinput');
+    refreshTodayAll();
+    const scope = (scopeEl && scopeEl.querySelector) ? scopeEl : document;
+    const inp = scope.querySelector('.todayeditinput') || document.querySelector('.todayeditinput');
     if (inp) { inp.focus(); try { inp.select(); } catch (e) {} }
   }
   function todayCancelEdit() {
     todayEditingId = '';
-    renderTodaySheet();
+    refreshTodayAll();
   }
-  function submitTodayEdit(id) {
-    const inp = $('#todaySheetBody .todayeditinput');
+  function submitTodayEdit(id, el) {
+    const inp = el || document.querySelector('.todayeditinput');
     const text = String((inp && inp.value) || '').trim();
     if (!text) {
       if (inp) inp.focus();
@@ -728,11 +722,10 @@
     const d = todayStr();
     saveMyToday(d, loadMyToday(d).map((it) => it.id === id ? Object.assign({}, it, { text: text }) : it));
     todayEditingId = '';
-    renderTodaySheet();
-    renderHome();
+    refreshTodayAll();
     todayNoteFlash('이름을 바꿨어요');
   }
-  /* 오늘 일정·루틴 체크 — 앱 어느 화면에서든 같은 값 */
+  /* 오늘 일정 체크 — 앱 어느 화면에서든 같은 값 */
   function todayScheduleToggle(id) {
     write('schedule', loadSchedule('schedule').map((it) => it.id === id ? Object.assign({}, it, { done: !it.done }) : it));
     renderTodaySheet();
@@ -1009,6 +1002,37 @@
       '</div>'
     ).join('');
   }
+  /* ── TO-DO 탭 상단 '오늘 할 일' — 홈 메모지 · 오늘 할 일 시트와 같은 목록을 그대로 쓴다 ── */
+  function todoTodayHTML() {
+    const items = loadMyToday(todayStr());
+    const rows = items.length
+      ? items.map((it, i) => todayRowHTML(it, i, items.length)).join('')
+      : '<div class="empty todayempty">아직 없어요 — 위에 적고 <b>추가</b>를 누르면 홈 왼쪽 메모지에도 바로 보여요.</div>';
+    return '<form class="add" data-addtodaynow>' +
+        '<input name="text" type="text" maxlength="90" autocomplete="off" placeholder="오늘 할 일 추가 (예: 병원 예약 전화)" aria-label="오늘 할 일 추가">' +
+        '<button type="submit">추가</button>' +
+      '</form>' +
+      '<div class="list">' + rows + '</div>';
+  }
+  function renderTodoToday() {
+    const host = $('#todoTodayBody');
+    if (!host) return;
+    host.innerHTML = todoTodayHTML();
+    const items = loadMyToday(todayStr());
+    const open = items.filter((it) => !it.done).length;
+    const sub = $('#todoTodaySub');
+    if (sub) {
+      sub.textContent = niceDate(todayStr()) + ' · ' +
+        (items.length ? (open ? '남은 ' + open + ' / ' + items.length : '모두 완료') : '아직 없음');
+    }
+    const ob = $('#todoTodayOrderBtn');
+    if (ob) {
+      ob.hidden = items.length < 2;
+      ob.textContent = todayOrdering ? '완료' : '순서';
+      ob.setAttribute('aria-pressed', String(todayOrdering));
+      ob.setAttribute('aria-label', todayOrdering ? '오늘 할 일 순서 편집 완료' : '오늘 할 일 순서 편집');
+    }
+  }
   function todoHTML() {
     return (
       '<div class="todomonth">' +
@@ -1026,6 +1050,7 @@
   function renderTodo() {
     const host = $('#todoBody');
     if (host) host.innerHTML = todoHTML();
+    renderTodoToday();
     renderTodoPin();
     renderHome();
   }
@@ -2793,7 +2818,7 @@
     if (e.target.closest('[data-todaysheetclose]')) { closeTodaySheet(); return; }
     if (e.target.id === 'todaySheet') { closeTodaySheet(); return; }
     if (e.target.closest('[data-todayadd]')) { submitTodayAdd(); return; }
-    if (e.target.closest('[data-todayorder]')) { todayOrdering = !todayOrdering; todayEditingId = ''; renderTodaySheet(); return; }
+    if (e.target.closest('[data-todayorder]')) { todayOrdering = !todayOrdering; todayEditingId = ''; refreshTodayAll(); return; }
     const myMov = e.target.closest('[data-todaymove]');
     if (myMov) { moveMyToday(myMov.dataset.todayid, Number(myMov.dataset.todaymove) || 0); return; }
     const myCk = e.target.closest('[data-todayck]');
@@ -2801,15 +2826,18 @@
     const myDel = e.target.closest('[data-todaydel]');
     if (myDel) { todayDelete(myDel.dataset.todaydel); return; }
     const myEd = e.target.closest('[data-todayedit]');
-    if (myEd) { todayStartEdit(myEd.dataset.todayedit); return; }
+    if (myEd) { todayStartEdit(myEd.dataset.todayedit, myEd.closest('[data-todaywrap]')); return; }
     const mySave = e.target.closest('[data-todaysaveedit]');
-    if (mySave) { submitTodayEdit(mySave.dataset.todaysaveedit); return; }
+    if (mySave) {
+      const row = mySave.closest('.row');
+      submitTodayEdit(mySave.dataset.todaysaveedit, row && row.querySelector('.todayeditinput'));
+      return;
+    }
     if (e.target.closest('[data-todaycanceledit]')) { todayCancelEdit(); return; }
     const mySchedCk = e.target.closest('[data-todayschedck]');
     if (mySchedCk) { todayScheduleToggle(mySchedCk.dataset.todayschedck); return; }
     const myRtCk = e.target.closest('[data-todayrtck]');
     if (myRtCk) { todayRoutineToggle(myRtCk.dataset.todayrtck); return; }
-
     /* 상단 헤더(고봉이 아이콘 · 고봉이 집무실) — 어느 탭에서든 홈 첫 화면으로 */
     if (e.target.closest('#brandHome')) {
       e.preventDefault();
@@ -3592,6 +3620,24 @@
       }
       return;
     }
+    if (form.matches('[data-addtodaynow]')) {
+      e.preventDefault();
+      const input = form.querySelector('input[name="text"]');
+      const text = input.value.trim();
+      if (!text) { input.focus(); return; }
+      const d = todayStr();
+      const id = uid();
+      saveMyToday(d, loadMyToday(d).concat([{ id: id, text: text, done: false }]));
+      todayFlashId = id;
+      input.value = '';
+      refreshTodayAll();
+      setTimeout(() => {
+        if (todayFlashId === id) { todayFlashId = ''; renderTodoToday(); renderTodaySheet(); }
+      }, 1200);
+      const ni = $('#todoTodayBody input[name="text"]');
+      if (ni) ni.focus();
+      return;
+    }
     if (form.matches('[data-addtodo]')) {
       e.preventDefault();
       const input = form.querySelector('input[name="text"]');
@@ -3683,10 +3729,10 @@
       submitTodayAdd();
       return;
     }
-    if (todaySheetOpen && e.target.classList && e.target.classList.contains('todayeditinput')) {
+    if (e.target.classList && e.target.classList.contains('todayeditinput')) {
       if (e.key === 'Enter') {
         e.preventDefault();
-        submitTodayEdit(todayEditingId);
+        submitTodayEdit(todayEditingId, e.target);
         return;
       }
       if (e.key === 'Escape') {

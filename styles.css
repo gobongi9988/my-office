@@ -663,6 +663,14 @@ table.diet tbody tr:last-child th, table.diet tbody tr:last-child td { border-bo
 .row-text { flex: 1; min-width: 0; font-size: 14px; line-height: 1.45; color: var(--ink-soft); word-break: break-word; }
 .row-text.done { color: #9CA3AF; text-decoration: line-through; text-decoration-thickness: 1px; }
 
+/* TO-DO 탭 상단 '오늘 할 일' — 추가칸을 제목 바로 아래에 두고, 목록은 그 아래 */
+.todaytodo .card-head { padding-bottom: 10px; }
+.todaytodo .add { border-top: none; padding: 0 16px 12px; }
+.todaytodo .list { margin-top: 0; }
+.todaytodo .row:first-of-type { border-top: 1px solid var(--line-soft); }
+.todaytodo .todayempty { padding: 4px 16px 14px; }
+.todaytodo .headbtn[aria-pressed="true"] { border-color: #ADD0F5; background: #F2F8FF; color: #2563EB; }
+
 .statusbtn {
   flex: none; margin-top: 1px;
   border: none; border-radius: 8px; cursor: pointer;
@@ -893,7 +901,7 @@ body { min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom
 .bmemo-today {
   left: 3.6%;
   width: 37%;
-  max-height: 50%;
+  max-height: 54%;
   border: 1px solid #A8CBF2;
   background: linear-gradient(176deg, #F7FBFF 0%, #D9E9FF 100%);
   box-shadow: 0 14px 20px -12px rgba(31, 64, 120, .6), 0 3px 6px -4px rgba(31, 64, 120, .38), 0 1px 0 rgba(255, 255, 255, .95) inset;
@@ -911,12 +919,25 @@ body { min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom
 .bmemo-today .bmmore { color: #5A80AC; }
 .bmemo-today:hover { box-shadow: 0 18px 24px -12px rgba(31, 64, 120, .7), 0 3px 7px -4px rgba(31, 64, 120, .45), 0 1px 0 rgba(255, 255, 255, .95) inset; }
 .bmemo-today:focus-visible { outline-color: #3B82F6; }
-.bmplus { margin-left: auto; flex: none; font-size: .92em; font-weight: 800; line-height: 1; color: #2E6BC0; padding-left: .3em; }
+.bmplus {
+  margin-left: auto; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 50%;
+  background: linear-gradient(180deg, #3B82F6 0%, #2563EB 58%, #1D4ED8 100%);
+  color: #fff; font-size: 17px; font-weight: 800; line-height: 1;
+  letter-spacing: 0; text-indent: 0;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, .16), 0 3px 6px -2px rgba(29, 78, 216, .6), 0 1px 0 rgba(255, 255, 255, .5) inset;
+}
+.bmemo-today:hover .bmplus, .bmemo-today:focus-visible .bmplus {
+  background: linear-gradient(180deg, #4B8DF8 0%, #2F6BEA 58%, #1E4FD8 100%);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, .22), 0 4px 8px -2px rgba(29, 78, 216, .65), 0 1px 0 rgba(255, 255, 255, .6) inset;
+}
 .bmsep { display: block; height: 0; margin: .14em 0 .18em; border-top: 1px dashed rgba(90, 130, 180, .5); }
 /* 오른쪽 메모지는 5줄까지 또렷하게, 그 이상은 안에서 스크롤 */
 .bmemo-todo .bmbody { max-height: calc(5 * 1.116em); }
-/* 왼쪽 메모지는 7줄 — 내 항목과 일정·루틴을 가르는 점선 높이까지 더해 반 줄이 걸치지 않게 */
-.bmemo-today .bmbody { max-height: calc(7 * 1.116em + 0.32em + 1px); }
+/* 왼쪽 메모지는 6줄 — 키운 ＋ 버튼(26px)만큼 제목 줄이 높아진 만큼 한 줄 줄였다.
+   점선 몫을 빼고 정확히 6줄에서 자르므로 마지막 줄이 반쯤 걸치지 않는다 */
+.bmemo-today .bmbody { max-height: calc(6 * 1.116em); }
 .bmn { margin-left: .18em; font-weight: 800; color: #B08D4E; }
 @supports (container-type: inline-size) {
   .banner { container-type: inline-size; }
