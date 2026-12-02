@@ -883,7 +883,11 @@ body { min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom
   transform: rotate(0deg);
   transition: transform .14s ease, box-shadow .16s ease;
 }
-.bmemo-today { left: auto; right: 4%; width: 30%; max-height: 23%; border-radius: 10px 3px 6px 3px; }
+.bmemo-today {
+  left: auto; right: 4%; width: 30%; max-height: 23%;
+  border-radius: 10px 3px 6px 3px;
+  box-shadow: 0 16px 22px -12px rgba(70, 48, 12, .7), 0 3px 6px -4px rgba(70, 48, 12, .45), 0 1px 0 rgba(255, 255, 255, .9) inset;
+}
 .bmemo-today .bml { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bmn { margin-left: .18em; font-weight: 800; color: #B08D4E; }
 @supports (container-type: inline-size) {
