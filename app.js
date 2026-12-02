@@ -299,6 +299,47 @@
   function saveMyToday(d, items) {
     try { localStorage.setItem(NS + myTodayKey(d), JSON.stringify(items)); } catch (e) {}
   }
+  /* ── 오늘 할 일 한 줄기 ──
+     내가 넣은 항목과 '오늘 날짜 일정'을 한 목록으로 합쳐서, TO-DO 탭에서 정한
+     우선순위(순서) 그대로 오늘 할 일 시트 · 홈 왼쪽 메모지까지 같은 순서로 보여 준다.
+     일정 자체(달력·일정 탭)는 그대로 두고 완료 상태만 같이 쓴다. */
+  function todayOrderKey(d) { return 'todayorder.' + (d || todayStr()); }
+  function loadTodayOrder(d) {
+    const v = read(todayOrderKey(d), []);
+    return Array.isArray(v) ? v : [];
+  }
+  function saveTodayOrder(d, keys) { write(todayOrderKey(d), keys); }
+  /* [{ key:'m:내항목id' | 's:일정id', kind:'mine'|'sched', id, text, done, tone }] — 우선순위 순 */
+  function todayEntries(d) {
+    const date = d || todayStr();
+    const mine = loadMyToday(date).map((it) => ({
+      key: 'm:' + it.id, kind: 'mine', id: it.id, text: it.text, done: !!it.done, tone: it.tone || 'blue'
+    }));
+    const sched = loadSchedule('schedule').filter((it) => it.date === date).map((it) => ({
+      key: 's:' + it.id, kind: 'sched', id: it.id, text: it.text, done: !!it.done, tone: it.tone || 'blue'
+    }));
+    const order = loadTodayOrder(date);
+    const pos = {};
+    order.forEach((k, i) => { if (pos[k] == null) pos[k] = i; });
+    const all = mine.concat(sched);
+    all.forEach((e, i) => { if (pos[e.key] == null) pos[e.key] = order.length + i; });
+    return all.sort((a, b) => pos[a.key] - pos[b.key]);
+  }
+  /* ↑/↓ — 합쳐진 목록 전체의 순서를 그대로 저장한다 */
+  function moveTodayEntry(key, delta) {
+    const d = todayStr();
+    const keys = todayEntries(d).map((e) => e.key);
+    const from = keys.indexOf(key);
+    const to = from + delta;
+    if (from < 0 || to < 0 || to >= keys.length) return;
+    keys.splice(to, 0, keys.splice(from, 1)[0]);
+    saveTodayOrder(d, keys);
+    refreshTodayAll();
+  }
+  function todayEntryToggle(key) {
+    if (key.indexOf('s:') === 0) { todayScheduleToggle(key.slice(2)); return; }
+    todayToggle(key.slice(2));
+  }
   /* SNS 건이 오늘 할 일에 이미 담겼는지 (건 id 또는 같은 제목) */
   function todayItemFor(partId, title) {
     return loadMyToday(todayStr()).filter((it) =>
@@ -338,22 +379,13 @@
   /* ── 오늘 메모지 — 내가 넣은 오늘 할 일 + 오늘 날짜 일정 ──
      일일 루틴은 홈 배너 바로 아래 '일일 루틴' 카드가 따로 보여 주므로 메모지에는 넣지 않는다 */
   function todayMemoContent() {
-    const today = todayStr();
-    const mine = loadMyToday(today);
-    const sched = loadSchedule('schedule').filter((it) => it.date === today);
-    const row = (text, done, cls) =>
-      '<span class="bml' + (done ? ' is-done' : '') + (cls ? ' ' + cls : '') + '">' + esc(text) + '</span>';
-    const mineHTML = mine.map((it) => row(it.text, !!it.done, 'is-mine')).join('');
-    const otherHTML = sched.map((it) => row(it.text, !!it.done, '')).join('');
-    const total = mine.length + sched.length;
-    const open = mine.filter((it) => !it.done).length +
-      sched.filter((it) => !it.done).length;
-    let body;
-    if (!total) {
-      body = '<span class="bml is-none">눌러서 오늘 할 일 추가</span>';
-    } else {
-      body = mineHTML + (mineHTML && otherHTML ? '<span class="bmsep" aria-hidden="true"></span>' : '') + otherHTML;
-    }
+    const entries = todayEntries(todayStr());
+    const total = entries.length;
+    const open = entries.filter((it) => !it.done).length;
+    /* 점선으로 나누지 않고 하나의 목록 — TO-DO 탭에서 정한 우선순위 순서 그대로 */
+    const body = total
+      ? entries.map((it) => '<span class="bml' + (it.done ? ' is-done' : '') + '">' + esc(it.text) + '</span>').join('')
+      : '<span class="bml is-none">눌러서 오늘 할 일 추가</span>';
     return {
       html: '<span class="bmhead"><span class="bmdot" aria-hidden="true"></span><span class="bmk">오늘 할 일' +
           (total ? '<span class="bmn">' + total + '</span>' : '') + '</span>' +
@@ -567,7 +599,9 @@
       '</div>';
   }
   function todayRowHTML(it, i, total) {
-    if (todayEditingId === it.id) {
+    const isSched = it.kind === 'sched';
+    const key = it.key || ('m:' + it.id);
+    if (!isSched && todayEditingId === it.id) {
       return '<div class="row today-editrow">' +
           '<input class="todayeditinput" type="text" maxlength="90" autocomplete="off" value="' + esc(it.text) + '" aria-label="오늘 할 일 이름 바꾸기">' +
           '<button type="button" class="today-save" data-todaysaveedit="' + esc(it.id) + '">저장</button>' +
@@ -577,42 +611,32 @@
     const done = !!it.done;
     const tail = todayOrdering
       ? '<span class="today-move">' +
-          '<button type="button" class="sarrow" data-todaymove="-1" data-todayid="' + esc(it.id) + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="' + esc(it.text) + ' 우선순위 위로">↑</button>' +
-          '<button type="button" class="sarrow" data-todaymove="1" data-todayid="' + esc(it.id) + '"' + (i === total - 1 ? ' disabled' : '') + ' aria-label="' + esc(it.text) + ' 우선순위 아래로">↓</button>' +
+          '<button type="button" class="sarrow" data-todaymove="-1" data-todaykey="' + esc(key) + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="' + esc(it.text) + ' 우선순위 위로">↑</button>' +
+          '<button type="button" class="sarrow" data-todaymove="1" data-todaykey="' + esc(key) + '"' + (i === total - 1 ? ' disabled' : '') + ' aria-label="' + esc(it.text) + ' 우선순위 아래로">↓</button>' +
         '</span>'
-      : '<button type="button" class="edt" data-todayedit="' + esc(it.id) + '" aria-label="오늘 할 일 이름 바꾸기">편집</button>' +
-        '<button type="button" class="del" data-todaydel="' + esc(it.id) + '" aria-label="삭제">✕</button>';
+      : (isSched
+          ? '<span class="badge tone-' + esc(it.tone) + '">일정</span>'
+          : '<button type="button" class="edt" data-todayedit="' + esc(it.id) + '" aria-label="오늘 할 일 이름 바꾸기">편집</button>' +
+            '<button type="button" class="del" data-todaydel="' + esc(it.id) + '" aria-label="삭제">✕</button>');
     return '<div class="row' + (done ? ' is-done' : '') + (todayFlashId === it.id ? ' is-flash' : '') + '">' +
-        '<button type="button" class="ck' + (done ? ' on' : '') + '" data-todayck="' + esc(it.id) + '" aria-pressed="' + done + '" aria-label="완료 표시">' + checkSVG() + '</button>' +
+        '<button type="button" class="ck' + (done ? ' on' : '') + '" ' +
+          (isSched ? 'data-todayschedck="' + esc(it.id) + '"' : 'data-todayck="' + esc(it.id) + '"') +
+          ' aria-pressed="' + done + '" aria-label="완료 표시">' + checkSVG() + '</button>' +
         (todayOrdering && i < 3 ? '<span class="today-rank r' + (i + 1) + '">' + (i + 1) + '순위</span>' : '') +
         '<div class="grow"><div class="row-top"><span class="row-title">' + esc(it.text) + '</span></div></div>' +
         tail +
       '</div>';
   }
-  /* 오늘 일정·루틴 행 — 여기서 체크해도 메모지에 바로 반영 */
-  function todayOtherRowHTML(text, done, attr, cls) {
-    return '<div class="row' + (done ? ' is-done' : '') + '">' +
-        '<button type="button" class="ck' + (done ? ' on' : '') + '" ' + attr + ' aria-pressed="' + done + '" aria-label="완료 표시">' + checkSVG() + '</button>' +
-        '<div class="grow"><div class="row-top"><span class="row-title">' + esc(text) + '</span>' +
-          (cls ? '<span class="badge tone-blue">' + esc(cls) + '</span>' : '') + '</div></div>' +
-      '</div>';
-  }
   function todaySheetBodyHTML() {
-    const d = todayStr();
-    const mine = loadMyToday(d);
-    const sched = loadSchedule('schedule').filter((it) => it.date === d);
-    const openMine = mine.filter((it) => !it.done).length;
-    let list = '<div class="gghead"><span class="ggdot is-blue"></span>내가 넣은 오늘 할 일 ' +
-      '<span class="ggnum">' + (mine.length ? (openMine ? openMine + ' / ' + mine.length : '모두 완료') : '없음') + '</span>' +
-      (mine.length > 1 ? '<button type="button" class="ordersm' + (todayOrdering ? ' is-on' : '') + '" data-todayorder aria-pressed="' + todayOrdering + '">' + (todayOrdering ? '완료' : '순서') + '</button>' : '') +
+    const list0 = todayEntries(todayStr());
+    const open = list0.filter((it) => !it.done).length;
+    let list = '<div class="gghead"><span class="ggdot is-blue"></span>오늘 할 일 ' +
+      '<span class="ggnum">' + (list0.length ? (open ? open + ' / ' + list0.length : '모두 완료') : '없음') + '</span>' +
+      (list0.length > 1 ? '<button type="button" class="ordersm' + (todayOrdering ? ' is-on' : '') + '" data-todayorder aria-pressed="' + todayOrdering + '">' + (todayOrdering ? '완료' : '순서') + '</button>' : '') +
       '</div>';
-    list += mine.length
-      ? mine.map((it, i) => todayRowHTML(it, i, mine.length)).join('')
+    list += list0.length
+      ? list0.map((it, i) => todayRowHTML(it, i, list0.length)).join('')
       : '<div class="empty todayempty">아직 없어요 — 위에 적고 <b>추가</b>를 누르면 왼쪽 메모지에 바로 보여요.</div>';
-    if (sched.length) {
-      list += '<div class="gghead"><span class="ggdot"></span>오늘 일정 <span class="ggnum">' + sched.length + '</span></div>' +
-        sched.map((it) => todayOtherRowHTML(it.text, !!it.done, 'data-todayschedck="' + esc(it.id) + '"', '')).join('');
-    }
     return todayQuickHTML() + '<div class="caldaylist">' + list + '</div>';
   }
   function openTodaySheet() {
@@ -681,17 +705,6 @@
     saveMyToday(d, loadMyToday(d).map((it) => it.id === id ? Object.assign({}, it, { done: !it.done }) : it));
     refreshTodayAll();
   }
-  /* 위/아래로 옮기면 그 순서가 우선순위로 저장되고 메모지도 그 순서대로 */
-  function moveMyToday(id, delta) {
-    const d = todayStr();
-    const items = loadMyToday(d).slice();
-    const from = items.map((it) => it.id).indexOf(id);
-    const to = from + delta;
-    if (from < 0 || to < 0 || to >= items.length) return;
-    items.splice(to, 0, items.splice(from, 1)[0]);
-    saveMyToday(d, items);
-    refreshTodayAll();
-  }
   function todayDelete(id) {
     const d = todayStr();
     saveMyToday(d, loadMyToday(d).filter((it) => it.id !== id));
@@ -725,10 +738,10 @@
     refreshTodayAll();
     todayNoteFlash('이름을 바꿨어요');
   }
-  /* 오늘 일정 체크 — 앱 어느 화면에서든 같은 값 */
+  /* 오늘 일정 체크 — 앱 어느 화면에서든 같은 값 (오늘 할 일 목록·메모지·달력이 함께 바뀐다) */
   function todayScheduleToggle(id) {
     write('schedule', loadSchedule('schedule').map((it) => it.id === id ? Object.assign({}, it, { done: !it.done }) : it));
-    renderTodaySheet();
+    refreshTodayAll();
     renderSched();
   }
   function todayRoutineToggle(id) {
@@ -1004,7 +1017,7 @@
   }
   /* ── TO-DO 탭 상단 '오늘 할 일' — 홈 메모지 · 오늘 할 일 시트와 같은 목록을 그대로 쓴다 ── */
   function todoTodayHTML() {
-    const items = loadMyToday(todayStr());
+    const items = todayEntries(todayStr());
     const rows = items.length
       ? items.map((it, i) => todayRowHTML(it, i, items.length)).join('')
       : '<div class="empty todayempty">아직 없어요 — 위에 적고 <b>추가</b>를 누르면 홈 왼쪽 메모지에도 바로 보여요.</div>';
@@ -1018,7 +1031,7 @@
     const host = $('#todoTodayBody');
     if (!host) return;
     host.innerHTML = todoTodayHTML();
-    const items = loadMyToday(todayStr());
+    const items = todayEntries(todayStr());
     const open = items.filter((it) => !it.done).length;
     const sub = $('#todoTodaySub');
     if (sub) {
@@ -1278,6 +1291,8 @@
   let schedAllOpen = false;
   function renderSched() {
     renderHome();
+    /* 오늘 날짜 일정이 바뀌면 TO-DO 탭 '오늘 할 일' 목록도 같은 값을 본다 */
+    renderTodoToday();
     const host = $('#schedBody');
     if (host) host.innerHTML = schedHTML();
     const card = $('#schedCard');
@@ -2820,10 +2835,13 @@
     if (e.target.closest('[data-todayadd]')) { submitTodayAdd(); return; }
     if (e.target.closest('[data-todayorder]')) { todayOrdering = !todayOrdering; todayEditingId = ''; refreshTodayAll(); return; }
     const myMov = e.target.closest('[data-todaymove]');
-    if (myMov) { moveMyToday(myMov.dataset.todayid, Number(myMov.dataset.todaymove) || 0); return; }
+    if (myMov) {
+      const k = myMov.dataset.todaykey || ('m:' + myMov.dataset.todayid);
+      moveTodayEntry(k, Number(myMov.dataset.todaymove) || 0);
+      return;
+    }
     const myCk = e.target.closest('[data-todayck]');
-    if (myCk) { todayToggle(myCk.dataset.todayck); return; }
-    const myDel = e.target.closest('[data-todaydel]');
+    if (myCk) { todayToggle(myCk.dataset.todayck); return; }    const myDel = e.target.closest('[data-todaydel]');
     if (myDel) { todayDelete(myDel.dataset.todaydel); return; }
     const myEd = e.target.closest('[data-todayedit]');
     if (myEd) { todayStartEdit(myEd.dataset.todayedit, myEd.closest('[data-todaywrap]')); return; }
