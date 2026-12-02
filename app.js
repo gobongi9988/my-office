@@ -243,7 +243,7 @@
 
   const CARD_INFO = {
     study: { badge: '234장', lines: ['IP 수첩 · 영어 노트', '월·수·금 08:30 모닝 패키지'] },
-    sns: { badge: '2편', lines: ['블로그 · 유튜브 쇼츠', '쇼츠 2편 대본 완료'] },
+    sns: { badge: '2편', lines: ['블로그 · 릴스 · 쇼츠', '바라클라바 릴스 대본 · 채널 확장'] },
     health: { badge: '', lines: ['생리 케어 · 몸풀기 · 관리', '오늘 {{day}}요일 컨디션 체크'] },
     faith: { badge: '21권', lines: ['감사·기도 · 관심도서 21권', '요즘은 철학·에세이'] }
   };
@@ -2129,6 +2129,26 @@
         part.table.map((r) => '<tr><th scope="row">' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>').join('') +
         '</tbody></table></div>';
     }
+    let scenes = '';
+    if (part.scenes) {
+      scenes = '<ol class="scenes">' + part.scenes.map((s) =>
+        '<li class="scene">' +
+          '<p class="sc-t">' + esc(s.t) + '</p>' +
+          '<p class="sc-act">' + esc(s.act) + '</p>' +
+          (s.cap ? '<p class="sc-cap"><span class="sc-k">자막</span>' + esc(s.cap) + '</p>' : '') +
+          (s.note ? '<p class="sc-note">' + esc(s.note) + '</p>' : '') +
+        '</li>'
+      ).join('') + '</ol>';
+    }
+    let facts = '';
+    if (part.facts) {
+      facts = '<div class="facts">' + part.facts.map((g) =>
+        (g.group ? '<h4 class="facts-h">' + esc(g.group) + '</h4>' : '') +
+        '<dl>' + g.rows.map((r) =>
+          '<div class="frow"><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'
+        ).join('') + '</dl>'
+      ).join('') + '</div>';
+    }
     let books = '';
     if (part.books) {
       const extra = (part.booksTotal || part.books.length) - part.books.length;
@@ -2158,14 +2178,14 @@
                 : '')))));
 
     return (
-      '<article class="card part' + ((part.table || part.cycle || part.routineToday || part.routineMonth || part.automation) ? ' wide' : '') + '" data-part-id="' + key + '" id="' + key + '">' +
+      '<article class="card part' + ((part.table || part.scenes || part.facts || part.cycle || part.routineToday || part.routineMonth || part.automation) ? ' wide' : '') + '" data-part-id="' + key + '" id="' + key + '">' +
         '<header class="part-head">' +
           '<span class="icon tone-' + (part.tone || room.tone) + '">' + (part.icon || room.emoji) + '</span>' +
           '<div class="part-title"><h3>' + esc(part.title) + '</h3>' + meta + '</div>' +
         '</header>' +
         (link || goTo ? '<div class="linkrow">' + link + goTo + '</div>' : '') +
         shortcutsHTML(part) +
-        table + books + body +
+        table + books + scenes + facts + body +
       '</article>'
     );
   }
@@ -2190,6 +2210,8 @@
         if (part.list) loadList(part.list.id).forEach((it) => idx.push({ tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · ' + part.title, text: it.text, kind: '메모' }));
         if (part.statusList) loadStatus(part.statusList.id).forEach((it) => idx.push({ tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · ' + part.title, text: it.text, kind: '블로그' }));
         if (part.books) part.books.forEach((b) => idx.push({ tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · 관심도서', text: b, kind: '도서' }));
+        if (part.scenes) part.scenes.forEach((s) => idx.push({ tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · ' + part.title, text: s.t + ' ' + s.act + ' ' + (s.cap || '') + ' ' + (s.note || ''), kind: '대본' }));
+        if (part.facts) part.facts.forEach((g) => (g.rows || []).forEach((r) => idx.push({ tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · ' + part.title, text: r[0] + ' ' + r[1], kind: '정보' })));
         (part.meta || []).forEach((m) => idx.push({ tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · ' + part.title, text: m, kind: '정보' }));
       });
     });

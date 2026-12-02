@@ -636,10 +636,28 @@ table.diet tbody td {
 }
 table.diet tbody tr:last-child th, table.diet tbody tr:last-child td { border-bottom: none; }
 
-.booklist { padding: 11px 16px 0; }
-.booklist ul { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.booklist { padding: 11px 16px 0; }.booklist ul { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
 .booklist li { font-size: 11.5px; font-weight: 600; color: #5C5546; background: #F7F3EA; border-radius: 8px; padding: 6px 9px; }
 .books-note { margin: 9px 0 0; font-size: 11.5px; color: #A79E8C; }
+
+/* ── 대본 장면 · 상품 정보 ── */
+.scenes { margin: 10px 0 0; padding: 0 16px 4px; list-style: none; }
+.scenes li { padding: 12px 0; border-top: 1px solid var(--line-soft); }
+.scenes li:first-child { padding-top: 2px; border-top: none; }
+.sc-t { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .05em; color: #A2947C; }
+.sc-act { margin: 5px 0 0; font-size: 13.5px; font-weight: 700; line-height: 1.5; color: var(--ink-soft); letter-spacing: -0.02em; word-break: keep-all; overflow-wrap: anywhere; }
+.sc-cap { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: #4A453B; word-break: keep-all; overflow-wrap: anywhere; }
+.sc-k { margin-right: 6px; font-size: 10.5px; font-weight: 800; color: #B0866C; }
+.sc-note { margin: 5px 0 0; font-size: 11.5px; line-height: 1.45; color: #A2947C; }
+
+.facts { margin: 8px 0 0; padding: 0 16px 6px; }
+.facts-h { margin: 12px 0 0; font-size: 11px; font-weight: 800; letter-spacing: .07em; color: #A2947C; }
+.facts-h:first-child { margin-top: 4px; }
+.facts dl { margin: 4px 0 0; }
+.facts .frow { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 9px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.facts .frow:first-child { border-top: none; }
+.facts dt { font-size: 12px; font-weight: 700; color: #9C9382; }
+.facts dd { margin: 0; font-size: 12.8px; line-height: 1.5; color: #4A453B; word-break: keep-all; overflow-wrap: anywhere; }
 
 .list { margin-top: 10px; }
 .row-text { flex: 1; min-width: 0; font-size: 14px; line-height: 1.45; color: var(--ink-soft); word-break: break-word; }
@@ -1168,7 +1186,7 @@ body { min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom
   .mapcard .bubble { width: fit-content; max-width: 604px; margin-left: auto; margin-right: auto; }
   .roombubble { width: fit-content; max-width: 100%; margin-top: 20px; }
   .card-head, .part-head { padding-left: 20px; padding-right: 20px; }
-  .desc, .linkrow, .chips.small, .booklist { padding-left: 20px; padding-right: 20px; }
+  .desc, .linkrow, .chips.small, .booklist, .scenes, .facts { padding-left: 20px; padding-right: 20px; }
   .tablewrap { padding-left: 20px; padding-right: 20px; }
   .row { padding-left: 20px; padding-right: 20px; }
   .add { padding-left: 20px; padding-right: 20px; }
