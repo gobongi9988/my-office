@@ -248,10 +248,68 @@
     faith: { badge: '21권', lines: ['감사·기도 · 관심도서 21권', '요즘은 철학·에세이'] }
   };
 
+  /* ── 오늘의 한 줄 · 채근담 · 세네카 · 성경을 날짜 순서대로 돌아가며 ── */
+  const DAILY_WORDS = [
+    { t: '한 걸음 물러서면 넓은 바다와 드넓은 하늘이 열립니다.', s: '채근담' },
+    { t: '인생이 짧은 게 아니라, 우리가 인생을 짧게 씁니다.', s: '세네카' },
+    { t: '사람이 마음으로 길을 계획할지라도 그 걸음을 인도하시는 이는 여호와시니라', s: '잠언 16:9' },
+    { t: '물이 지나치게 맑으면 물고기가 살지 못합니다.', s: '채근담' },
+    { t: '미루는 동안에 인생은 지나갑니다.', s: '세네카' },
+    { t: '너의 길을 여호와께 맡기라 그를 의지하면 그가 이루시고', s: '시편 37:5' },
+    { t: '지나친 것은 미치지 못함과 같습니다.', s: '채근담' },
+    { t: '우리는 상상 속에서 실재보다 더 많이 고통받습니다.', s: '세네카' },
+    { t: '두려워하지 말라 내가 너와 함께 함이라 놀라지 말라', s: '이사야 41:10' },
+    { t: '꽃은 반쯤 피었을 때가 가장 아름답습니다.', s: '채근담' },
+    { t: '어려움은 노동이 몸을 단련하듯 마음을 단련합니다.', s: '세네카' },
+    { t: '이 날은 여호와께서 정하신 날이라 우리가 기뻐하고 즐거워하자', s: '시편 118:24' },
+    { t: '베푼 은혜는 잊고, 받은 은혜는 오래 기억하십시오.', s: '채근담' },
+    { t: '항구를 정하지 않으면 어떤 바람도 순풍이 아닙니다.', s: '세네카' },
+    { t: '범사에 기한이 있고 천하 만사가 다 때가 있나니', s: '전도서 3:1' },
+    { t: '담담함 속에 참맛이 있고, 평범함 속에 기이함이 있습니다.', s: '채근담' },
+    { t: '우연히 현명해지는 사람은 없습니다.', s: '세네카' },
+    { t: '너는 마음을 다하여 여호와를 신뢰하고 네 명철을 의지하지 말라', s: '잠언 3:5' },
+    { t: '바빠도 마음 둘 자리를 남겨 두어야 합니다.', s: '채근담' },
+    { t: '하루하루를 하나의 삶으로 여기십시오.', s: '세네카' },
+    { t: '아무것도 염려하지 말고 다만 모든 일에 기도와 간구로 아뢰라', s: '빌립보서 4:6' },
+    { t: '부귀한 곳에서도 의를 잊지 말고, 빈천한 곳에서도 뜻을 굽히지 마십시오.', s: '채근담' },
+    { t: '운명은 준비된 사람을 이끌고, 준비되지 않은 사람은 끌고 갑니다.', s: '세네카' },
+    { t: '우리가 선을 행하되 낙심하지 말지니 포기하지 아니하면 때가 이르매 거두리라', s: '갈라디아서 6:9' }
+  ];
+  function dailyWord() {
+    const days = Math.floor((d2t(todayStr()) - d2t('2026-01-01')) / 86400000);
+    const n = DAILY_WORDS.length;
+    return DAILY_WORDS[((days % n) + n) % n];
+  }
+
   function heroBubbleHTML() {
-    const s = homeStats();
-    return '<span class="hwho"><span class="hava" aria-hidden="true">' + FACE_SVG + '</span>고봉이</span>' +
-      '<p>오늘 일정 <b class="hl-green">' + s.today + '건</b>, TO-DO <b class="hl-orange">' + s.todo + '건</b> 남았어요!</p>';
+    const w = dailyWord();
+    return '<p class="hquote">' + esc(w.t) + '</p>' +
+      '<span class="hsrc">— ' + esc(w.s) + '</span>';
+  }
+
+  /* ── 오늘 메모지 — 오늘 날짜 일정 + 오늘 요일 루틴 ── */
+  function todayMemoContent() {
+    const today = todayStr();
+    const sched = loadSchedule('schedule').filter((it) => it.date === today);
+    const rts = routineTodayList(today);
+    const lines = [];
+    sched.forEach((it) => lines.push({ text: it.text, done: !!it.done }));
+    rts.forEach((rt) => lines.push({ text: rt.text, done: routineDone(rt.id, today) }));
+    let body;
+    if (!lines.length) {
+      body = '<span class="bml is-none">오늘 일정 · 루틴 없음</span>';
+    } else {
+      body = lines.map((l) =>
+        '<span class="bml' + (l.done ? ' is-done' : '') + '">' + esc(l.text) + '</span>'
+      ).join('');
+    }
+    const open = lines.filter((l) => !l.done).length;
+    return {
+      html: '<span class="bmhead"><span class="bmdot" aria-hidden="true"></span><span class="bmk">오늘 할 일' +
+          (lines.length ? '<span class="bmn">' + lines.length + '</span>' : '') + '</span></span>' +
+        '<span class="bmbody">' + body + '</span>',
+      label: '오늘 할 일 메모 — ' + (lines.length ? (open ? '남은 ' + open + '건' : '모두 완료') : '없음') + ' · 일정 탭으로 이동'
+    };
   }
 
   /* 3칸 요약 — 각 칸을 누르면 그 탭·카드로 바로 간다 */
@@ -384,7 +442,7 @@
     if (hint) hint.textContent = roomEditing ? '끌어서 이동 · ↑↓' : gridRooms().length + '개 · 끌어서 순서 바꾸기';
   }
 
-  /* 히어로 배너 왼쪽 아래 — 이번 달 TO-DO 고정 메모지 */
+  /* 히어로 배너 왼쪽 아래 — 이번 달 TO-DO 고정 메모지 (전체 항목) */
   function homeMemoContent() {
     const m = Number(todoMonth.split('-')[1]);
     const items = loadTodo(todoMonth);
@@ -392,12 +450,10 @@
     let body;
     if (!items.length) {
       body = '<span class="bml is-none">비어 있음</span>';
-    } else if (!open.length) {
-      body = '<span class="bml is-all">모두 완료!</span>';
     } else {
-      const shown = open.length > 3 ? open.slice(0, 2) : open.slice(0, 3);
-      body = shown.map((it) => '<span class="bml">' + esc(it.text) + '</span>').join('') +
-        (open.length > shown.length ? '<span class="bmmore">+ ' + (open.length - shown.length) + '건 더</span>' : '');
+      body = items.map((it) =>
+        '<span class="bml' + (it.done ? ' is-done' : '') + '">' + esc(it.text) + '</span>'
+      ).join('');
     }
     const label = m + '월 TO-DO 메모 — ' +
       (items.length ? (open.length ? '미완료 ' + open.length + '건' : '모두 완료') : '비어 있음') +
@@ -410,10 +466,17 @@
   }
   function renderHomeMemo() {
     const btn = $('#heroMemo');
-    if (!btn) return;
-    const c = homeMemoContent();
-    btn.innerHTML = c.html;
-    btn.setAttribute('aria-label', c.label);
+    if (btn) {
+      const c = homeMemoContent();
+      btn.innerHTML = c.html;
+      btn.setAttribute('aria-label', c.label);
+    }
+    const todayBtn = $('#heroToday');
+    if (todayBtn) {
+      const t = todayMemoContent();
+      todayBtn.innerHTML = t.html;
+      todayBtn.setAttribute('aria-label', t.label);
+    }
   }
 
   function renderHome() {
@@ -1619,7 +1682,7 @@
     const all = loadSchedule('routine');
     const head = '<div class="rth-head">' +
         '<h3>일일 루틴</h3>' +
-        '<button type="button" class="rth-plus" data-rtmanage aria-label="루틴 관리 — 추가·삭제·순서·달력·알림">+</button>' +
+        '<button type="button" class="rth-mng" data-rtmanage aria-label="루틴 관리 — 추가·삭제·순서·달력·알림">관리</button>' +
       '</div>';
     if (!all.length) return head;
     const rows = all.map((rt) => {
@@ -2927,6 +2990,14 @@
       autoDraft.time = e.target.value;
       autoSheetErr('');
     }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const el = e.target && e.target.closest ? e.target.closest('[data-goto][role="button"]') : null;
+    if (!el) return;
+    e.preventDefault();
+    navigate(el.dataset.goto, el.dataset.part || '');
   });
 
   document.addEventListener('click', (e) => {

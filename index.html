@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=20261202a">
+<link rel="stylesheet" href="styles.css?v=20261202b">
 </head>
 <body>
 <div class="wrap">
@@ -43,7 +43,8 @@
           <span class="lid lid-r" aria-hidden="true"></span>
         </div>
         <div class="hbubble" id="heroBubble"></div>
-        <button type="button" class="bmemo" id="heroMemo" data-goto="todo" aria-label="이번 달 TO-DO 메모 — TO-DO 목록으로 이동"></button>
+        <div class="bmemo" id="heroMemo" data-goto="todo" role="button" tabindex="0" aria-label="이번 달 TO-DO 메모 — TO-DO 목록으로 이동"></div>
+        <div class="bmemo bmemo-today" id="heroToday" data-goto="schedule" role="button" tabindex="0" aria-label="오늘 할 일 메모 — 일정 탭으로 이동"></div>
       </div>
 
       <section class="rthome" id="rtHomeCard" aria-label="일일 루틴"></section>
@@ -179,7 +180,7 @@
   <button type="button" class="bnav" data-goto="todo"><span class="ncircle" aria-hidden="true"></span>TO-DO</button>
 </nav>
 
-<script src="data.js?v=20261202a"></script>
-<script src="app.js?v=20261202a"></script>
+<script src="data.js?v=20261202b"></script>
+<script src="app.js?v=20261202b"></script>
 </body>
 </html>
