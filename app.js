@@ -243,9 +243,11 @@
 
   const CARD_INFO = {
     study: { badge: '234장', lines: ['IP 수첩 · 영어 노트', '월·수·금 08:30 모닝 패키지'] },
-    sns: { badge: '4건', lines: ['블로그 · 릴스 · 체험단', '바라클라바 릴스 대본 · 상품 등록'] },
+    sns: { badge: '3건', lines: ['블로그 · 릴스 · 체험단', '바라클라바 릴스 대본 · 블로그 체험단'] },
+    biz: { badge: '4년차', lines: ['애리의발견 · 오너클랜 소싱', '부클 바라클라바 상품 등록'] },
+    self: { badge: '21권', lines: ['독서 · 관심도서 21권', '자기계발 목표·기록'] },
     health: { badge: '', lines: ['생리 케어 · 몸풀기 · 관리', '오늘 {{day}}요일 컨디션 체크'] },
-    faith: { badge: '21권', lines: ['감사·기도 · 관심도서 21권', '요즘은 철학·에세이'] }
+    faith: { badge: '', lines: ['감사·기도 · 마음 기록', '오늘의 한 줄'] }
   };
 
   /* ── 오늘의 한 줄 · 채근담 · 세네카 · 성경을 날짜 순서대로 돌아가며 ── */
@@ -388,8 +390,7 @@
       : '<span class="bml is-none">눌러서 오늘 할 일 추가</span>';
     return {
       html: '<span class="bmhead"><span class="bmdot" aria-hidden="true"></span><span class="bmk">오늘 할 일' +
-          (total ? '<span class="bmn">' + total + '</span>' : '') + '</span>' +
-          '<span class="bmplus" aria-hidden="true">＋</span></span>' +
+          (total ? '<span class="bmn">' + total + '</span>' : '') + '</span></span>' +
         '<span class="bmbody">' + body + '</span>',
       label: '오늘 할 일 메모 — ' + (total ? (open ? '남은 ' + open + '건' : '모두 완료') : '없음') + ' · 눌러서 직접 추가·수정'
     };
@@ -415,8 +416,8 @@
   /* ── 방 카드 순서 (아이폰 위젯처럼 직접 바꾸기) ── */
   const ORDER_KEY = 'roomOrder';
   /* 홈 방 그리드에 보이는 방 — 루틴은 홈 상단 '일일 루틴' 카드가 맡고 방 카드에서는 뺀다 */
-  const HOME_ROOM_IDS = ['study', 'sns', 'health', 'faith'];
-  const DEFAULT_ROOM_ORDER = ['study', 'sns', 'health', 'faith'];
+  const HOME_ROOM_IDS = ['study', 'sns', 'biz', 'self', 'health', 'faith'];
+  const DEFAULT_ROOM_ORDER = ['study', 'sns', 'biz', 'self', 'health', 'faith'];
   const ORDER_VER = 'roomOrderVer';
   let roomEditing = false;
   let wiggleTimer = null;
@@ -1237,13 +1238,17 @@
     const isRt = kind === 'routine';
     const done = isRt ? routineDone(it.id) : !!it.done;
     const d = dayDiff(it.date);
-    const badge = isRt
-      ? '<span class="badge tone-blue">' + esc(it.when || '매번') + '</span>'
-      : (it.date ? '<span class="badge tone-' + (it.tone || 'purple') + (d !== null && d < 0 ? ' faded' : '') + '">' + esc(ddLabel(it.date)) + '</span>' : '');
-    const meta = isRt
-      ? (it.note ? '<div class="row-meta">' + esc(it.note) + '</div>' : '')
-      : '<div class="row-meta">' + esc(it.when || niceDate(it.date)) + '</div>';
-    const note = (!isRt && it.note) ? '<div class="row-note">' + esc(it.note) + '</div>' : '';
+    /* 한 줄 행 — 날짜·시간은 배지 하나에, 긴 제목·설명은 말줄임(전체는 title 로) */
+    const time = isRt ? '' : schedWhenOf(it);
+    /* 배지는 짧게 — D-day와 '14:00' 같은 시간만, 긴 메모는 title(툴팁)로 */
+    const shortTime = /^\d{1,2}:\d{2}$/.test(time) ? time : '';
+    const badgeTxt = isRt
+      ? (it.when || '매번')
+      : (it.date ? (ddLabel(it.date) + (shortTime ? ' ' + shortTime : '')) : (shortTime || ''));
+    const tone = isRt ? 'blue' : (it.tone || 'purple');
+    const badge = badgeTxt
+      ? '<span class="badge tone-' + tone + (d !== null && d < 0 ? ' faded' : '') + '">' + esc(badgeTxt) + '</span>' : '';
+    const tip = [it.text, isRt ? '' : (it.when || niceDate(it.date)), it.note].filter(Boolean).join(' · ');
     const ckAttrs = isRt
       ? ' data-rtck="' + esc(it.id) + '" data-rtdate="' + todayStr() + '"'
       : ' data-ck data-key="' + storeKey + '" data-id="' + esc(it.id) + '"';
@@ -1253,11 +1258,10 @@
     const editBtn = isRt ? ''
       : '<button type="button" class="edt" data-schededit="' + esc(it.id) + '" aria-label="일정 편집">편집</button>';
     return (
-      '<div class="row' + (done ? ' is-done' : '') + '">' +
+      '<div class="row is-1line' + (done ? ' is-done' : '') + '" title="' + esc(tip) + '">' +
         '<button type="button" class="ck' + (done ? ' on' : '') + '"' + ckAttrs + ' aria-pressed="' + (!!done) + '" aria-label="완료 표시">' + checkSVG() + '</button>' +
         '<div class="grow">' +
           '<div class="row-top">' + dot + '<span class="row-title">' + esc(it.text) + '</span>' + badge + '</div>' +
-          meta + note +
         '</div>' +
         editBtn +
         '<button type="button" class="del" data-del data-key="' + storeKey + '" data-id="' + esc(it.id) + '" aria-label="삭제">✕</button>' +
@@ -1288,7 +1292,7 @@
     );
   }
 
-  let schedAllOpen = false;
+  let schedAllOpen = true;
   function renderSched() {
     renderHome();
     /* 오늘 날짜 일정이 바뀌면 TO-DO 탭 '오늘 할 일' 목록도 같은 값을 본다 */
@@ -1369,20 +1373,34 @@
     const daysIn = new Date(y, m, 0).getDate();
     const today = todayStr();
     const WD = ['일', '월', '화', '수', '목', '금', '토'];
+    /* 그날 완료한 일일 루틴 — 칸 아래쪽에 루틴 색 동그라미로 */
+    const doneBy = routineDoneByDate();
+    const rtById = {};
+    loadSchedule('routine').forEach((rt) => { rtById[rt.id] = rt; });
     let cells = '';
     for (let i = 0; i < firstDow; i++) cells += '<span class="cald is-blank" aria-hidden="true"></span>';
     for (let day = 1; day <= daysIn; day++) {
       const ds = schedCalMonth + '-' + String(day).padStart(2, '0');
       const items = map[ds] || [];
-      const shown = items.slice(0, 2);
+      const rts = (doneBy[ds] || []).map((id) => rtById[id]).filter(Boolean);
+      /* 루틴 점이 있으면 일정 칩은 한 개만 — 390px 칸 높이를 넘지 않게 */
+      const shown = items.slice(0, rts.length ? 1 : 2);
       const more = items.length - shown.length;
-      const cls = 'cald' + (ds === today ? ' is-today' : '') + (ds === schedCalSel ? ' is-sel' : '') + (items.length ? ' has' : '');
+      const cls = 'cald' + (ds === today ? ' is-today' : '') + (ds === schedCalSel ? ' is-sel' : '') + (items.length ? ' has' : '') + (rts.length ? ' has-rt' : '');
       const lbtxt = items.map((it) => it.full + (it.done ? ' (완료)' : '')).join(', ');
-      const aria = m + '월 ' + day + '일 ' + WD[new Date(y, m - 1, day).getDay()] + '요일 — ' + (lbtxt || '일정 없음');
+      const rttxt = rts.length ? '루틴 완료 ' + rts.map((rt) => rt.text).join(', ') : '';
+      const aria = m + '월 ' + day + '일 ' + WD[new Date(y, m - 1, day).getDay()] + '요일 — ' + ([lbtxt, rttxt].filter(Boolean).join(' · ') || '일정 없음');
+      const rtDots = rts.length
+        ? '<span class="calrts" aria-hidden="true">' +
+            rts.slice(0, 4).map((rt) => '<i class="calrtdot" style="--c:' + esc(rtColor(rt)) + '"></i>').join('') +
+            (rts.length > 4 ? '<i class="calrtmore">+' + (rts.length - 4) + '</i>' : '') +
+          '</span>'
+        : '';
       cells += '<button type="button" class="' + cls + '" data-caldate="' + ds + '" aria-pressed="' + (ds === schedCalSel) + '" aria-label="' + esc(aria) + '">' +
         '<b>' + day + '</b>' +
         shown.map((it) => '<span class="calb tone-' + esc(it.tone) + (it.done ? ' is-done' : '') + (it.kind === 'cycle' && it.icon ? ' is-emoji' : '') + '"' + schedChipStyle(it) + '>' + esc(it.text) + '</span>').join('') +
         (more > 0 ? '<span class="calmore">+' + more + '</span>' : '') +
+        rtDots +
       '</button>';
     }
     const head = WD.map((d, i) => '<span class="calw' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '">' + d + '</span>').join('');
@@ -1442,14 +1460,16 @@
         '<button type="button" class="del" data-del data-key="schedule" data-id="' + esc(it.id) + '" aria-label="삭제">✕</button>' +
       '</div>';
   }
-  function calDayRoutineRowHTML(rt, d) {
+  function calDayRoutineRowHTML(rt, d, extra) {
     const done = routineDone(rt.id, d);
+    const badge = extra ? '완료' : (rt.when || '매일');
+    const tone = extra ? 'green' : (rt.tone || 'blue');
     return '<div class="row' + (done ? ' is-done' : '') + '">' +
         '<button type="button" class="ck' + (done ? ' on' : '') + '" data-rtck="' + esc(rt.id) + '" data-rtdate="' + esc(d) + '" aria-pressed="' + done + '" aria-label="루틴 완료 표시">' + checkSVG() + '</button>' +
         '<div class="grow">' +
           '<div class="row-top">' + rtDotHTML(rtColor(rt), 'calrt') +
             '<span class="row-title">' + esc(rt.text) + '</span>' +
-            '<span class="badge tone-' + esc(rt.tone || 'blue') + '">' + esc(rt.when || '매일') + '</span></div>' +
+            '<span class="badge tone-' + esc(tone) + '">' + esc(badge) + '</span></div>' +
         '</div>' +
       '</div>';
   }
@@ -1457,6 +1477,12 @@
     const evs = loadSchedule('schedule').filter((it) => it.date === d);
     const rts = routineTodayList(d);
     const cyc = (schedCalEvents()[d] || []).filter((it) => it.kind === 'cycle');
+    /* 그날 완료한 루틴 — 그 요일 루틴 밖에서 마친 것도 따로 묶어 보여 준다 */
+    const doneIds = routineDoneByDate()[d] || [];
+    const dayIds = rts.map((rt) => rt.id);
+    const doneExtra = doneIds.filter((id) => dayIds.indexOf(id) < 0)
+      .map((id) => loadSchedule('routine').filter((rt) => rt.id === id)[0]).filter(Boolean);
+    const doneCnt = rts.filter((rt) => routineDone(rt.id, d)).length;
     let list = '';
     const evRows = evs.map((it, i) => ({ it: it, i: i }))
       .sort((a, b) => ((a.it.done ? 1 : 0) - (b.it.done ? 1 : 0)) || (a.i - b.i))
@@ -1464,8 +1490,10 @@
     if (evRows) list += '<div class="gghead"><span class="ggdot"></span>일정 <span class="ggnum">' + evs.length + '</span></div>' + evRows;
     if (cyc.length) list += '<div class="gghead"><span class="ggdot is-pink"></span>그날 표시</div>' +
       cyc.map((it) => cycleRowHTML(it, d, it.auto ? '예상 · 자동' : '기록')).join('');
-    if (rts.length) list += '<div class="gghead"><span class="ggdot is-blue"></span>' + DAY_LABEL[new Date(d2t(d)).getDay()] + '요일 루틴</div>' +
+    if (rts.length) list += '<div class="gghead"><span class="ggdot is-blue"></span>' + DAY_LABEL[new Date(d2t(d)).getDay()] + '요일 루틴 <span class="ggnum">' + doneCnt + '/' + rts.length + '</span></div>' +
       rts.map((rt) => calDayRoutineRowHTML(rt, d)).join('');
+    if (doneExtra.length) list += '<div class="gghead"><span class="ggdot is-green"></span>완료한 루틴 <span class="ggnum">' + doneExtra.length + '</span></div>' +
+      doneExtra.map((rt) => calDayRoutineRowHTML(rt, d, true)).join('');
     if (!list) list = '<div class="empty big">이 날은 비어 있어요.<br>위에 일정을 적고 <b>추가</b>를 누르면 바로 달력에 표시돼요.</div>';
     return calDayQuickHTML() + '<div class="caldaylist">' + list + '</div>';
   }
@@ -1860,6 +1888,21 @@
     const d = date || todayStr();
     const dow = new Date(d2t(d)).getDay();
     return loadSchedule('routine').filter((rt) => routineDays(rt).indexOf(dow) >= 0);
+  }
+  /* 날짜별 완료 루틴 — 지금 남아 있는 루틴만, 루틴 순서대로 (일정 달력 색 점·날짜 팝업) */
+  function routineDoneByDate() {
+    const all = loadSchedule('routine');
+    const byId = {};
+    const order = {};
+    all.forEach((rt, i) => { byId[rt.id] = rt; order[rt.id] = i; });
+    const out = {};
+    routineLog().forEach((x) => {
+      if (!x || !x.d || !byId[x.id]) return;
+      const arr = (out[x.d] = out[x.d] || []);
+      if (arr.indexOf(x.id) < 0) arr.push(x.id);
+    });
+    Object.keys(out).forEach((d) => out[d].sort((a, b) => order[a] - order[b]));
+    return out;
   }
   function routineRowHTML(rt, date) {
     const done = routineDone(rt.id, date);

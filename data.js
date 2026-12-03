@@ -92,7 +92,7 @@ window.OFFICE = {
     showInSchedule: true
   },
 
-  /* ── 5개 방 ── */
+  /* ── 6개 방 ── */
   rooms: [
     {
       id: 'study',
@@ -157,6 +157,54 @@ window.OFFICE = {
           ]
         },
         {
+          id: 'blog',
+          icon: '📝',
+          tone: 'purple',
+          title: '블로그',
+          meta: ['글감 → 작성 중 → 발행'],
+          desc: '제목을 적고 상태 칩을 눌러 옮기면 돼요.',
+          statusList: {
+            id: 'sns-blog',
+            placeholder: '글감이 될 제목',
+            statuses: ['글감', '작성 중', '발행 완료'],
+            seed: [
+              { text: '겨울 시즌 소싱 정리', status: 0 },
+              { text: '상표권 분쟁 사례 메모', status: 1 },
+              { text: '위탁판매 시작할 때 확인한 것', status: 2 }
+            ]
+          }
+        },
+        {
+          id: 'blogexp',
+          icon: '🧳',
+          tone: 'purple',
+          title: '블로그 체험단',
+          meta: ['1순위 여행·숙박·체험 + 배송형 상품', '노원구 → 서울 강북·강남권', '40대 여성 맞춤 · 얼굴 노출 제외'],
+          desc: '매일 09:00 아침 브리핑에서 신청 < 모집인 미달 블로그 체험단을 3~5개 추려 드려요. 맛집보다 여행·숙박·체험을 먼저 보고, 집에서 써보는 배송형 상품 체험단도 같이 넣어요. 지역은 노원구가 1순위, 그다음 서울 강북·강남권이에요. 40대 여성인 혜리 님께 맞는 것만 추리고, 10~20대 영타깃·육아/유아 캠페인과 얼굴 노출이 필수인 건 빼요. 리픽에서 검색창에 “노원”을 치면 지역 공고가 바로 나와요. 고르신 것만 신청해요.',
+          link: { label: '리픽 체험단 통합검색 (검색창에 노원)', href: 'https://www.tryrepick.com/' },
+          shortcuts: [
+            { label: '경쟁 낮은(미달) 공고 찾는 법', href: 'https://www.tryrepick.com/guide/low-competition' }
+          ],
+          list: {
+            id: 'sns-blogexp',
+            placeholder: '신청할 공고, 가보고 싶은 여행·숙박·체험',
+            seed: [
+              { text: '아침 브리핑에서 미달 공고 3~5개 받기', done: false },
+              { text: '여행·숙박·체험 먼저 → 노원구, 그다음 서울 강북·강남권', done: false },
+              { text: '고른 것만 신청 → 방문·포스팅 일정 체크', done: false }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      id: 'biz',
+      emoji: '🛍️',
+      name: '비즈니스',
+      sub: '스마트스토어 · 소싱',
+      tone: 'red',
+      parts: [
+        {
           id: 'store',
           icon: '🛍️',
           tone: 'green',
@@ -197,41 +245,107 @@ window.OFFICE = {
           }
         },
         {
-          id: 'blog',
-          icon: '📝',
-          tone: 'purple',
-          title: '블로그',
-          meta: ['글감 → 작성 중 → 발행'],
-          desc: '제목을 적고 상태 칩을 눌러 옮기면 돼요.',
-          statusList: {
-            id: 'sns-blog',
-            placeholder: '글감이 될 제목',
-            statuses: ['글감', '작성 중', '발행 완료'],
+          id: 'sourcing',
+          icon: '📦',
+          tone: 'amber',
+          title: '오너클랜 소싱',
+          meta: ['오너클랜(aerees) · 위탁판매 4년차', '생활·건강 · 패션잡화 중심'],
+          desc: '주력 도매는 오너클랜(aerees). 찜한 공급사와 상품 후보를 여기에 적고, 판매가·배송비·리뷰 수를 보고 고릅니다.',
+          facts: [
+            {
+              group: '소싱 기준',
+              rows: [
+                ['카테고리', '생활·건강 · 패션잡화 위주'],
+                ['가격', '판매가 1만~2만 원대 · 배송비 넣고도 마진 남는 것'],
+                ['공급사', '찜한 공급사 먼저 · 재고·출고 속도 확인'],
+                ['검증', '타사 최저가·리뷰 수 대조하고 등록']
+              ]
+            }
+          ],
+          list: {
+            id: 'biz-sourcing',
+            placeholder: '찾는 상품, 찜한 공급사, 등록 후보',
             seed: [
-              { text: '겨울 시즌 소싱 정리', status: 0 },
-              { text: '상표권 분쟁 사례 메모', status: 1 },
-              { text: '위탁판매 시작할 때 확인한 것', status: 2 }
+              { text: '겨울 시즌 소싱 후보 추리기', done: false },
+              { text: '찜한 공급사 재고·출고 확인', done: false }
             ]
           }
         },
         {
-          id: 'blogexp',
-          icon: '🧳',
-          tone: 'purple',
-          title: '블로그 체험단',
-          meta: ['1순위 여행·숙박·체험 + 배송형 상품', '노원구 → 서울 강북·강남권', '40대 여성 맞춤 · 얼굴 노출 제외'],
-          desc: '매일 09:00 아침 브리핑에서 신청 < 모집인 미달 블로그 체험단을 3~5개 추려 드려요. 맛집보다 여행·숙박·체험을 먼저 보고, 집에서 써보는 배송형 상품 체험단도 같이 넣어요. 지역은 노원구가 1순위, 그다음 서울 강북·강남권이에요. 40대 여성인 혜리 님께 맞는 것만 추리고, 10~20대 영타깃·육아/유아 캠페인과 얼굴 노출이 필수인 건 빼요. 리픽에서 검색창에 “노원”을 치면 지역 공고가 바로 나와요. 고르신 것만 신청해요.',
-          link: { label: '리픽 체험단 통합검색 (검색창에 노원)', href: 'https://www.tryrepick.com/' },
-          shortcuts: [
-            { label: '경쟁 낮은(미달) 공고 찾는 법', href: 'https://www.tryrepick.com/guide/low-competition' }
-          ],
+          id: 'storeops',
+          icon: '📈',
+          tone: 'blue',
+          title: '스토어 운영 메모',
+          meta: ['키워드 · 가격 · 리뷰'],
+          desc: '상품명·태그·가격·리뷰 중 지금 손볼 것만 적어 두고 하나씩 지웁니다.',
+          link: { label: '애리의발견 스토어 (공개)', href: 'https://smartstore.naver.com/aerees' },
           list: {
-            id: 'sns-blogexp',
-            placeholder: '신청할 공고, 가보고 싶은 여행·숙박·체험',
+            id: 'biz-ops',
+            placeholder: '키워드·가격·리뷰 중 지금 손볼 것',
             seed: [
-              { text: '아침 브리핑에서 미달 공고 3~5개 받기', done: false },
-              { text: '여행·숙박·체험 먼저 → 노원구, 그다음 서울 강북·강남권', done: false },
-              { text: '고른 것만 신청 → 방문·포스팅 일정 체크', done: false }
+              { text: '부클 바라클라바 태그 10개 정리', done: false },
+              { text: '포토 리뷰 적립금 걸기', done: false }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      id: 'self',
+      emoji: '📚',
+      name: '자기계발',
+      sub: '독서 · 기록 · 목표',
+      tone: 'pink',
+      parts: [
+        {
+          id: 'books',
+          icon: '📚',
+          tone: 'purple',
+          title: '독서 · 관심도서',
+          meta: ['노원구립도서관 관심도서 21권', '읽고 싶은 책 · 독서 메모'],
+          desc: '지금 읽는 책을 마치면 관심도서에서 골라 상호대차로 빌려요.',
+          books: [
+            '사물의 소멸', '리추얼의 종말', '시간의 향기', '공명',
+            '아무것도 하지 않는 법', '소유냐 존재냐', '시지프 신화', '월든',
+            '마음의 어휘력', '악인론', '고요하고 단단하게, 채근담',
+            '감정은 패턴이다', '부의 인문학', '생각에 관한 생각',
+            '매일의 기록이 특별해지는 아이패드 캘리그라피'
+          ],
+          booksTotal: 21,
+          link: { label: '노원구립도서관', href: 'https://www.nowonlib.kr/' },
+          list: {
+            id: 'faith-books',
+            placeholder: '독서 메모, 인용하고 싶은 문장',
+            seed: []
+          }
+        },
+        {
+          id: 'reading',
+          icon: '📖',
+          tone: 'green',
+          title: '읽는 중 · 완독',
+          meta: ['읽는 중 → 완독 → 메모'],
+          desc: '칩을 눌러 상태를 옮기면 돼요.',
+          statusList: {
+            id: 'self-reading',
+            placeholder: '읽고 싶은 책, 읽는 중인 책',
+            statuses: ['읽는 중', '완독', '메모'],
+            seed: []
+          }
+        },
+        {
+          id: 'growth',
+          icon: '🌱',
+          tone: 'amber',
+          title: '자기계발 목표 · 기록',
+          meta: ['올해 목표 · 이번 달 · 회고'],
+          desc: '크게 잡은 목표 하나와 이번 달에 할 것, 배운 것을 적어요.',
+          list: {
+            id: 'self-growth',
+            placeholder: '이번 달 목표, 배운 것, 다음에 할 것',
+            seed: [
+              { text: '올해 자기계발 목표 1개 정하기', done: false },
+              { text: '이번 달에 읽을 책 2권 고르기', done: false }
             ]
           }
         }
@@ -287,7 +401,7 @@ window.OFFICE = {
       id: 'faith',
       emoji: '🙏',
       name: '신앙·마인드',
-      sub: '감사 · 기도 · 독서',
+      sub: '감사 · 기도',
       tone: 'amber',
       map: { at: [73, 23], note: '관심도서 21권' },
       parts: [
@@ -304,28 +418,6 @@ window.OFFICE = {
             seed: []
           }
         },
-        {
-          id: 'books',
-          icon: '📚',
-          tone: 'purple',
-          title: '철학 · 마인드 독서',
-          meta: ['노원구립도서관 관심도서 21권', '읽는 중'],
-          desc: '지금 읽는 책을 마치면 관심도서에서 골라 상호대차로 빌려요.',
-          books: [
-            '사물의 소멸', '리추얼의 종말', '시간의 향기', '공명',
-            '아무것도 하지 않는 법', '소유냐 존재냐', '시지프 신화', '월든',
-            '마음의 어휘력', '악인론', '고요하고 단단하게, 채근담',
-            '감정은 패턴이다', '부의 인문학', '생각에 관한 생각',
-            '매일의 기록이 특별해지는 아이패드 캘리그라피'
-          ],
-          booksTotal: 21,
-          link: { label: '노원구립도서관', href: 'https://www.nowonlib.kr/' },
-          list: {
-            id: 'faith-books',
-            placeholder: '독서 메모, 인용하고 싶은 문장',
-            seed: []
-          }
-        }
       ]
     },
     {
