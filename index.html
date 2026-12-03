@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=20261203b">
+<link rel="stylesheet" href="styles.css?v=20261203c">
 </head>
 <body>
 <div class="wrap">
@@ -54,7 +54,7 @@
       <div class="roomsec" id="roomSec">
         <h2 class="roomsec-t">방</h2>
         <span class="roomsec-hint" id="roomHint">6개 · 꾹 눌러서 순서 바꾸기</span>
-        <button type="button" class="orderedit" id="roomOrderBtn" aria-pressed="false" aria-label="방 카드 순서 편집">순서 편집</button>
+        <button type="button" class="orderedit" id="roomOrderBtn" aria-pressed="false" aria-label="방 카드 순서 변경">순서 변경</button>
       </div>
       <div class="roomgrid" id="roomGrid"></div>
     </section>
@@ -200,6 +200,20 @@
   </div>
 </div>
 
+<!-- 블로그 SEO·AEO 원고함 시트 (SNS 방 주제를 누르면 열린다) -->
+<div class="gsheet" id="blogSheet" hidden>
+  <div class="gsheet-panel blog-panel" role="dialog" aria-modal="true" aria-labelledby="blogSheetTitle">
+    <div class="gsheet-head">
+      <div>
+        <h2 id="blogSheetTitle">원고함</h2>
+        <p id="blogSheetSub">SEO · AEO</p>
+      </div>
+      <button type="button" class="gclose" data-blogsheetclose aria-label="원고함 닫기">✕</button>
+    </div>
+    <div class="gsheet-body blogsheetbody" id="blogSheetBody"></div>
+  </div>
+</div>
+
 <!-- 달력 날짜 시트 (날짜 칸 탭 → 바로 일정 추가·확인·편집) -->
 <div class="gsheet" id="calDaySheet" hidden>
   <div class="gsheet-panel calday-panel" role="dialog" aria-modal="true" aria-labelledby="calDaySheetTitle">
@@ -220,7 +234,7 @@
   <button type="button" class="bnav" data-goto="todo"><span class="ncircle" aria-hidden="true"></span>TO-DO</button>
 </nav>
 
-<script src="data.js?v=20261203b"></script>
-<script src="app.js?v=20261203b"></script>
+<script src="data.js?v=20261203c"></script>
+<script src="app.js?v=20261203c"></script>
 </body>
 </html>

@@ -462,13 +462,13 @@
     }
   }
 
-  /* 드래그는 아래 Pointer Events 엔진(roomDrag)으로 처리한다 — iOS Safari에서 HTML5 draggable이 동작하지 않기 때문 */
+  /* 방 카드 순서는 '순서 변경' 모드에서 위·아래 버튼으로 바꾼다 (길게 눌러 끌기는 쓰지 않는다) */
   function roomCardsHTML() {
     const s = homeStats();
     const list = orderedRooms();
     const total = list.length;
     return list.map((r, i) => {
-      const info = CARD_INFO[r.id] || { badge: '', lines: [r.sub] };
+      const info = r.id === 'faith' ? faithCardInfo() : (CARD_INFO[r.id] || { badge: '', lines: [r.sub] });
       const badge = r.id === 'health' ? s.cycle : info.badge;
       const lines = info.lines.map((t, idx) =>
         '<span class="rline' + (idx ? ' dim' : '') + '">' + esc(String(t).replace(/\{\{day\}\}/g, todayName())) + '</span>'
@@ -480,18 +480,18 @@
         '</span>';
       if (roomEditing) {
         return (
-          '<div class="rcard tone-' + r.tone + '" data-drag="' + esc(r.id) + '" data-pos="' + (i + 1) + '" role="group" aria-label="' + esc((i + 1) + '번째 · ' + r.name + ' 방 — 끌어서 순서를 바꿀 수 있어요') + '">' +
+          '<div class="rcard tone-' + r.tone + '" data-drag="' + esc(r.id) + '" data-pos="' + (i + 1) + '" role="group" aria-label="' + esc((i + 1) + '번째 · ' + r.name + ' 방 — 위아래 버튼으로 순서를 바꿀 수 있어요') + '">' +
             head +
             '<span class="rlines">' + lines + '</span>' +
             '<span class="rmove">' +
-              '<button type="button" class="rarrow" data-rk="-1" data-rid="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 방 위로 이동"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
-              '<button type="button" class="rarrow" data-rk="1" data-rid="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 방 아래로 이동"' + (i === total - 1 ? ' disabled' : '') + '>↓</button>' +
+              '<button type="button" class="rarrow" data-rk="-1" data-rid="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 방 위로 이동"' + (i === 0 ? ' disabled' : '') + '><span aria-hidden="true">↑</span><span class="rmv-t">위</span></button>' +
+              '<button type="button" class="rarrow" data-rk="1" data-rid="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 방 아래로 이동"' + (i === total - 1 ? ' disabled' : '') + '><span aria-hidden="true">↓</span><span class="rmv-t">아래</span></button>' +
             '</span>' +
           '</div>'
         );
       }
       return (
-        '<button type="button" class="rcard tone-' + r.tone + '" data-drag="' + esc(r.id) + '" data-pos="' + (i + 1) + '" data-goto="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 방 상세 보기 — 꾹 누르면 순서를 바꿀 수 있어요">' +
+        '<button type="button" class="rcard tone-' + r.tone + '" data-drag="' + esc(r.id) + '" data-pos="' + (i + 1) + '" data-goto="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 방 상세 보기">' +
           head +
           '<span class="rlines">' + lines + '</span>' +
           '<span class="rbtn">상세 보기 <i aria-hidden="true">→</i></span>' +
@@ -518,12 +518,12 @@
     const btn = $('#roomOrderBtn');
     const hint = $('#roomHint');
     if (btn) {
-      btn.textContent = roomEditing ? '완료' : '순서 편집';
+      btn.textContent = roomEditing ? '완료' : '순서 변경';
       btn.classList.toggle('is-on', roomEditing);
       btn.setAttribute('aria-pressed', String(roomEditing));
-      btn.setAttribute('aria-label', roomEditing ? '방 순서 편집 완료' : '방 카드 순서 편집');
+      btn.setAttribute('aria-label', roomEditing ? '방 순서 변경 완료' : '방 카드 순서 변경');
     }
-    if (hint) hint.textContent = roomEditing ? '끌어서 이동 · ↑↓' : gridRooms().length + '개 · 꾹 눌러서 순서 바꾸기';
+    if (hint) hint.textContent = roomEditing ? '위·아래 버튼으로 이동' : gridRooms().length + '개 · 순서 변경으로 이동';
   }
 
   /* 히어로 배너 오른쪽 아래 — 이번 달 할 일 고정 메모지 (전체 항목) */
@@ -2666,7 +2666,8 @@
   }
   function snsGridHTML(room) {
     const parts = orderedSnsParts(room.parts);
-    return '<div class="snsbar">' +
+    return blogBoardHTML() +
+      '<div class="snsbar">' +
         '<span class="snshint">' + parts.length + '건 · 위에서부터 우선순위 · 누르면 자세히</span>' +
         '<button type="button" class="orderedit" data-snsedit aria-pressed="' + snsEditing + '" aria-label="SNS 우선순위 순서 편집">' + (snsEditing ? '완료' : '순서 편집') + '</button>' +
       '</div>' +
@@ -2731,6 +2732,276 @@
     renderSnsRoom();
   }
 
+
+  /* ══ SNS 방 — 블로그 글 주제 & SEO·AEO 원고함 ══ */
+  const BLOGS = (D.blogs && Array.isArray(D.blogs.topics)) ? D.blogs : { topics: [], aeree: {}, info: {} };
+  const BLOG_PRIMARY = ['aeree', 'info'];
+  const BLOG_CUSTOM_KEY = 'blogTopics';
+  const BLOG_DRAFT_KEY = 'blogDrafts';
+  const BLOG_TAB_KEY = 'blogTab';
+  let blogTab = readRaw(BLOG_TAB_KEY, '') === 'info' ? 'info' : 'aeree';
+  let blogOpenId = '';
+  let blogMsgTimer = null;
+
+  function blogInfo(id) {
+    if (id === 'info') return Object.assign({ name: '정보글 블로그', tag: 'SEO · AEO', desc: '검색으로 찾아오는 정보 글' }, BLOGS.info || {});
+    return Object.assign({ name: '애리블로그', tag: '체험단 · 리뷰', desc: '직접 가보고 써본 것만 · 사진 넉넉히' }, BLOGS.aeree || {});
+  }
+  function blogDefaultLayout() {
+    return [
+      { k: '도입', d: '누가, 왜 이 글을 찾는지 한 문단으로 시작' },
+      { k: '사진·자료 배치', d: '첫 사진 → 핵심 장면 → 표·이미지 순서' },
+      { k: '본문 소제목', d: '질문에 답하는 소제목 3~4개' },
+      { k: '스펙·비교표', d: '숫자와 조건을 표로 한 번에' },
+      { k: 'Q&A', d: '실제로 검색할 질문 3개에 짧게 답하기' },
+      { k: '마무리', d: '한 줄 요약 + 다음에 확인할 것' }
+    ];
+  }
+  function loadCustomTopics() {
+    const v = read(BLOG_CUSTOM_KEY, null);
+    return Array.isArray(v) ? v.filter((t) => t && t.id && t.title) : [];
+  }
+  function saveCustomTopics(list) { write(BLOG_CUSTOM_KEY, list); }
+
+  function blogTopics(blog) {
+    const base = BLOGS.topics.filter((t) => t.blog === blog);
+    const custom = loadCustomTopics().filter((t) => t.blog === blog).map((t) => ({
+      id: t.id, blog: t.blog, emoji: '✍️', title: t.title,
+      seoTitle: t.title, keywords: [], questions: [], layout: blogDefaultLayout(),
+      draft: '[도입]\\n' + t.title + ' — 제가 직접 겪은 일부터 적어 볼게요.\\n\\n[본문]\\n1) 먼저 확인한 것\\n2) 실제로 해보니\\n3) 아쉬웠던 점\\n\\n[Q&A]\\nQ. ' + t.title + '에서 제일 먼저 확인할 것은요?\\nA.\\n\\n[마무리]\\n한 줄로 정리해 볼게요.',
+      custom: true
+    }));
+    return base.concat(custom);
+  }
+  function allBlogTopics() {
+    return BLOGS.topics.concat(loadCustomTopics().map((t) => ({ id: t.id, blog: t.blog, title: t.title, custom: true })));
+  }
+  function findBlogTopic(id) {
+    return blogTopics('aeree').concat(blogTopics('info')).filter((t) => t.id === id)[0] || null;
+  }
+
+  function loadBlogDrafts() {
+    const v = readRaw(BLOG_DRAFT_KEY, null);
+    return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+  }
+  function saveBlogDraft(id, text) {
+    const d = loadBlogDrafts();
+    d[id] = text;
+    write(BLOG_DRAFT_KEY, d);
+  }
+  function blogDraftFor(t) {
+    const d = loadBlogDrafts();
+    return Object.prototype.hasOwnProperty.call(d, t.id) ? String(d[t.id]) : (t.draft || '');
+  }
+
+  function blogBoardHTML() {
+    const info = blogInfo(blogTab);
+    const list = blogTopics(blogTab);
+    const rows = list.map((t, i) =>
+      '<div class="btopic" role="button" tabindex="0" data-btopen="' + esc(t.id) + '" aria-label="' + esc(t.title + ' — SEO·AEO 원고함 열기') + '">' +
+        '<span class="btnum" aria-hidden="true">' + (i + 1) + '</span>' +
+        '<span class="bttitle">' + esc(t.title) + '</span>' +
+        '<span class="btgo" aria-hidden="true">→</span>' +
+        (t.custom ? '<button type="button" class="btx" data-btdel="' + esc(t.id) + '" aria-label="주제 삭제">✕</button>' : '') +
+      '</div>'
+    ).join('');
+    return '<section class="card blogboard" aria-label="블로그 글 주제">' +
+        '<div class="card-head">' +
+          '<span class="icon tone-purple" aria-hidden="true">📝</span>' +
+          '<div class="card-title"><h3>블로그 글 주제</h3><p>주제를 누르면 SEO·AEO 원고함이 열려요</p></div>' +
+          '<span class="head-hint">' + list.length + '개</span>' +
+        '</div>' +
+        '<div class="blogtabs" role="tablist" aria-label="블로그 고르기">' +
+          BLOG_PRIMARY.map((id) => {
+            const b = blogInfo(id);
+            return '<button type="button" class="btab' + (id === blogTab ? ' is-on' : '') + '" data-blogtab="' + id + '" role="tab" aria-selected="' + (id === blogTab) + '">' +
+                '<b>' + esc(b.name) + '</b><span>' + esc(b.tag) + '</span></button>';
+          }).join('') +
+        '</div>' +
+        '<p class="blogdesc">' + esc(info.desc || '') + '</p>' +
+        '<div class="btopics">' + rows + '</div>' +
+        '<form class="btadd" data-btadd>' +
+          '<input name="title" maxlength="70" placeholder="새 글 주제 한 줄" autocomplete="off" aria-label="새 블로그 글 주제">' +
+          '<button type="submit">주제 추가</button>' +
+        '</form>' +
+      '</section>';
+  }
+
+  function blogChips(list, cls) {
+    if (!list.length) return '<p class="bgempty">아직 비어 있어요</p>';
+    return '<div class="bgchips' + (cls ? ' ' + cls : '') + '">' +
+      list.map((x) => '<span>' + esc(x) + '</span>').join('') + '</div>';
+  }
+
+  function blogSheetBody(t) {
+    const b = blogInfo(t.blog);
+    const draft = blogDraftFor(t);
+    const inToday = loadMyToday(todayStr()).some((it) => it.src === 'blogtopic:' + t.id);
+    return '<div class="bgwrap">' +
+        '<p class="bgblog">' + esc(b.name + ' · ' + b.tag) + '</p>' +
+        '<h3 class="bgtitle">' + esc(t.title) + '</h3>' +
+        '<section class="bgsec">' +
+          '<h4>추천 제목 <span>SEO · AEO</span></h4>' +
+          '<p class="bgseo">' + esc(t.seoTitle || t.title) + '</p>' +
+        '</section>' +
+        '<section class="bgsec">' +
+          '<h4>핵심 키워드</h4>' + blogChips(t.keywords || []) +
+          '<h4 class="bgsub">AEO 질문형</h4>' + blogChips(t.questions || [], 'is-q') +
+        '</section>' +
+        '<section class="bgsec">' +
+          '<h4>블로그 레이아웃 가이드</h4>' +
+          '<ol class="bglayout">' + (t.layout || []).map((s) =>
+            '<li><b>' + esc(s.k) + '</b><span>' + esc(s.d) + '</span></li>').join('') + '</ol>' +
+        '</section>' +
+        '<section class="bgsec">' +
+          '<h4>초안 원고 <span class="bgedit">고쳐 쓸 수 있어요</span></h4>' +
+          '<textarea class="bgdraft" id="blogDraft" maxlength="20000" aria-label="초안 원고">' + esc(draft) + '</textarea>' +
+          '<div class="bgactions">' +
+            '<button type="button" class="bgcopy" data-bgcopy>원고 복사</button>' +
+            '<button type="button" class="bgtoday' + (inToday ? ' is-in' : '') + '" data-bgtoday="' + esc(t.id) + '" aria-pressed="' + inToday + '">' + (inToday ? '✓ 오늘 할 일 담김' : '＋ 오늘 할 일') + '</button>' +
+          '</div>' +
+          '<p class="bgmsg" id="bgMsg" role="status" hidden></p>' +
+        '</section>' +
+      '</div>';
+  }
+
+  function openBlogSheet(id) {
+    const t = findBlogTopic(id);
+    if (!t) return;
+    blogOpenId = id;
+    const sheet = $('#blogSheet');
+    const body = $('#blogSheetBody');
+    const title = $('#blogSheetTitle');
+    const sub = $('#blogSheetSub');
+    if (title) title.textContent = '원고함';
+    if (sub) sub.textContent = blogInfo(t.blog).name + ' · ' + blogInfo(t.blog).tag;
+    if (body) { body.innerHTML = blogSheetBody(t); body.scrollTop = 0; }
+    if (sheet) sheet.hidden = false;
+    document.body.classList.add('sheet-open');
+  }
+  function closeBlogSheet() {
+    const sheet = $('#blogSheet');
+    const draftEl = $('#blogDraft');
+    if (draftEl && blogOpenId) saveBlogDraft(blogOpenId, draftEl.value);
+    blogOpenId = '';
+    if (sheet) sheet.hidden = true;
+    if (!document.querySelector('.gsheet:not([hidden])')) document.body.classList.remove('sheet-open');
+  }
+  function renderBlogSheet() {
+    if (!blogOpenId) return;
+    const t = findBlogTopic(blogOpenId);
+    const body = $('#blogSheetBody');
+    if (t && body) { body.innerHTML = blogSheetBody(t); body.scrollTop = 0; }
+  }
+  function renderBlogBoard() {
+    const host = $('#tab-sns');
+    if (!host) return;
+    const board = host.querySelector('.blogboard');
+    if (board) board.outerHTML = blogBoardHTML();
+  }
+  function blogToast(text, warn) {
+    const p = $('#bgMsg');
+    if (!p) return;
+    p.textContent = text;
+    p.classList.toggle('is-warn', !!warn);
+    p.hidden = false;
+    clearTimeout(blogMsgTimer);
+    blogMsgTimer = setTimeout(() => { if (p) p.hidden = true; }, 2600);
+  }
+  function copyBlogDraft() {
+    const el = $('#blogDraft');
+    if (!el) return;
+    const text = el.value;
+    const finish = (ok) => {
+      if (ok) blogToast('원고를 복사했어요 — 네이버 블로그에 붙여 넣으세요');
+      else blogToast('복사가 안 됐어요. 원고를 길게 눌러 직접 복사해 주세요.', true);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => finish(true)).catch(() => finish(copyFallback(text)));
+    } else {
+      finish(copyFallback(text));
+    }
+  }
+  function copyFallback(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+  function toggleBlogToday(id) {
+    const t = findBlogTopic(id);
+    if (!t) return;
+    const d = todayStr();
+    const src = 'blogtopic:' + id;
+    const items = loadMyToday(d);
+    const hit = items.filter((it) => it.src === src)[0];
+    if (hit) saveMyToday(d, items.filter((it) => it.id !== hit.id));
+    else saveMyToday(d, [{ id: uid(), text: '블로그 원고: ' + t.title, done: false, src: src }].concat(items));
+    refreshTodayAll();
+    const btn = $('[data-bgtoday="' + id + '"]');
+    if (btn) {
+      btn.textContent = hit ? '＋ 오늘 할 일' : '✓ 오늘 할 일 담김';
+      btn.classList.toggle('is-in', !hit);
+      btn.setAttribute('aria-pressed', String(!hit));
+    }
+    blogToast(hit ? '오늘 할 일에서 뺐어요' : '오늘 할 일에 담았어요 — 홈 왼쪽 메모지에 보여요');
+  }
+
+  /* 블로그 보드 · 원고함 조작 */
+  document.addEventListener('click', (e) => {
+    const bt = e.target.closest('[data-blogtab]');
+    if (bt) {
+      blogTab = bt.dataset.blogtab === 'info' ? 'info' : 'aeree';
+      write(BLOG_TAB_KEY, blogTab);
+      renderBlogBoard();
+      return;
+    }
+    const del = e.target.closest('[data-btdel]');
+    if (del) {
+      e.stopPropagation();
+      const id = del.dataset.btdel;
+      const t = loadCustomTopics().filter((x) => x.id === id)[0];
+      if (!t) return;
+      if (!window.confirm('이 주제를 지울까요?')) return;
+      saveCustomTopics(loadCustomTopics().filter((x) => x.id !== id));
+      renderBlogBoard();
+      return;
+    }
+    const open = e.target.closest('[data-btopen]');
+    if (open) { openBlogSheet(open.dataset.btopen); return; }
+    if (e.target.closest('[data-blogsheetclose]')) { closeBlogSheet(); return; }
+    if (e.target.id === 'blogSheet') { closeBlogSheet(); return; }
+    if (e.target.closest('[data-bgcopy]')) { copyBlogDraft(); return; }
+    const todayBtn = e.target.closest('[data-bgtoday]');
+    if (todayBtn) { toggleBlogToday(todayBtn.dataset.bgtoday); return; }
+  });
+
+  document.addEventListener('submit', (e) => {
+    if (!e.target.matches('[data-btadd]')) return;
+    e.preventDefault();
+    const input = e.target.querySelector('[name="title"]');
+    const text = input ? input.value.trim() : '';
+    if (!text) { if (input) input.focus(); return; }
+    const list = loadCustomTopics();
+    list.push({ id: 'bt-c' + uid(), blog: blogTab, title: text });
+    saveCustomTopics(list);
+    if (input) input.value = '';
+    renderBlogBoard();
+  });
+
+  document.addEventListener('input', (e) => {
+    if (e.target.classList && e.target.classList.contains('bgdraft') && blogOpenId) {
+      saveBlogDraft(blogOpenId, e.target.value);
+    }
+  });
+
   function roomHTML(room) {
     const head =
       '<div class="backrow"><button type="button" class="backbtn" data-goto="office">← 홈</button><span class="backtitle">' + esc(room.name) + '</span></div>' +
@@ -2739,8 +3010,317 @@
         '<div class="rtext"><h2>' + esc(room.name) + '</h2></div>' +
       '</div>';
     if (room.tiles) return head + snsGridHTML(room);
+    if (room.id === 'faith') return head + faithRoomHTML();
     return head + room.parts.map((p) => partHTML(room, p)).join('');
   }
+
+
+  /* ══ 신앙·마인드 방 — 오늘의 성경 · 묵상노트 · 감사기록 ══ */
+  const FAITH = (D.faith && Array.isArray(D.faith.days)) ? D.faith : { days: [], plan: {} };
+  const FAITH_STATE_KEY = 'faith';
+  const FAITH_RECS_KEY = 'faithRecords';
+  const FAITH_MIG_KEY = 'mig.faith.prayer';
+  let faithTab = 'today';
+  let faithEditId = '';
+  let faithFlash = '';
+  let faithFlashWarn = false;
+
+  function faithDays() { return FAITH.days || []; }
+
+  function loadFaithState() {
+    const raw = readRaw(FAITH_STATE_KEY, null);
+    const st = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    const days = faithDays();
+    let n = Number(st.day) || 1;
+    if (n < 1) n = 1;
+    if (days.length && n > days.length) n = days.length;
+    const done = (st.done && typeof st.done === 'object' && !Array.isArray(st.done)) ? st.done : {};
+    return { day: n, done: done, lastOpen: st.lastOpen || '' };
+  }
+  function saveFaithState(st) { write(FAITH_STATE_KEY, st); }
+
+  /* 지금 볼 편 — 날짜가 바뀌었고 그 편을 다 읽었으면 다음 장으로 넘어간다 */
+  function faithToday() {
+    const days = faithDays();
+    if (!days.length) return null;
+    const st = loadFaithState();
+    const today = todayStr();
+    let n = st.day;
+    if (st.lastOpen && st.lastOpen !== today && st.done[n] && st.done[n] !== today && n < days.length) n += 1;
+    if (st.lastOpen !== today || st.day !== n) {
+      st.day = n;
+      st.lastOpen = today;
+      saveFaithState(st);
+    }
+    const readCount = days.filter((d) => !!st.done[d.day]).length;
+    return { n: n, day: days[n - 1], st: st, total: days.length, readCount: readCount, readToday: st.done[n] === today };
+  }
+
+  /* 홈 방 카드에 보이는 한 줄 요약 */
+  function faithCardInfo() {
+    const t = faithToday();
+    if (!t) return { badge: '', lines: ['성경 묵상 · 감사 기록'] };
+    return {
+      badge: 'Day ' + t.n,
+      lines: [t.day.book + ' ' + t.day.chapter + '장 · ' + t.day.title, t.readCount ? '묵상 · 감사 · ' + t.readCount + '일 읽음' : '묵상 · 감사 기록']
+    };
+  }
+
+  function loadFaithRecords() {
+    let recs = read(FAITH_RECS_KEY, null);
+    if (!Array.isArray(recs)) recs = [];
+    /* 예전 '감사 · 기도 메모' 목록에 적어 둔 내용은 감사기록으로 옮겨 둔다 (한 번만) */
+    if (!readRaw(FAITH_MIG_KEY, false)) {
+      const old = readRaw('list.faith-prayer', null);
+      if (Array.isArray(old) && old.length) {
+        old.forEach((it) => {
+          const text = it && typeof it.text === 'string' ? it.text.trim() : '';
+          if (!text) return;
+          recs.push({ id: uid(), ts: Date.now(), date: todayStr(), day: 0, label: '감사·기도 메모', med: '', gra: text });
+        });
+        write(FAITH_RECS_KEY, recs);
+      }
+      write(FAITH_MIG_KEY, true);
+    }
+    return recs;
+  }
+  function saveFaithRecords(recs) { write(FAITH_RECS_KEY, recs); }
+
+  function faithDayLabel(t) {
+    return 'Day ' + t.n + ' · ' + t.day.book + ' ' + t.day.chapter + '장';
+  }
+
+  function faithTodayHTML(t) {
+    const d = t.day;
+    const prevOff = t.n <= 1;
+    const nextOff = t.n >= t.total;
+    return '<article class="card faithcard" aria-label="오늘의 성경">' +
+        '<div class="fmeta">' +
+          '<span class="fdaychip">DAY ' + t.n + '</span>' +
+          '<span class="fref">' + esc(d.book + ' ' + d.chapter + '장') + '</span>' +
+          '<span class="fpos">' + t.n + ' / ' + t.total + '</span>' +
+        '</div>' +
+        '<h3 class="ftitle">' + esc(d.title) + '</h3>' +
+        '<div class="fsummary">' + (d.summary || []).map((x) => '<p>' + esc(x) + '</p>').join('') + '</div>' +
+        '<blockquote class="fverse">' +
+          '<p>' + esc(d.verse.text) + '</p>' +
+          '<cite>' + esc(d.verse.ref) + '</cite>' +
+        '</blockquote>' +
+        '<div class="fprayer">' +
+          '<span class="fprayer-k"><i aria-hidden="true"></i>기도제목</span>' +
+          '<p>' + esc(d.prayer) + '</p>' +
+        '</div>' +
+        '<div class="fnav">' +
+          '<button type="button" class="fnavbtn" data-faithnav="-1"' + (prevOff ? ' disabled' : '') + ' aria-label="이전 편 보기">← 이전</button>' +
+          '<button type="button" class="fdone' + (t.readToday ? ' is-on' : '') + '" data-faithdone aria-pressed="' + t.readToday + '" aria-label="' + (t.readToday ? '오늘 읽음 취소' : '오늘 읽음으로 표시') + '">' + (t.readToday ? '✓ 읽음' : '오늘 읽음') + '</button>' +
+          '<button type="button" class="fnavbtn" data-faithnav="1"' + (nextOff ? ' disabled' : '') + ' aria-label="다음 편 보기">다음 →</button>' +
+        '</div>' +
+        (nextOff ? '<p class="fend">창세기 31장까지예요. 다음 편은 이어서 올려 둘게요.</p>' : '') +
+      '</article>';
+  }
+
+  function faithFormHTML(t) {
+    if (!t) return '';
+    const msg = faithFlash
+      ? '<p class="fmsg' + (faithFlashWarn ? ' is-warn' : '') + '" id="faithMsg" role="status">' + esc(faithFlash) + '</p>'
+      : '';
+    return '<article class="card fformcard" aria-label="묵상노트와 감사기록">' +
+        '<form class="fform" data-faithform novalidate>' +
+          '<label class="fflabel" for="faithMed"><span class="fdot fdot-med" aria-hidden="true"></span>내 묵상노트</label>' +
+          '<textarea id="faithMed" name="med" rows="3" maxlength="2000" placeholder="오늘 말씀에서 마음에 남은 것"></textarea>' +
+          '<label class="fflabel" for="faithGra"><span class="fdot fdot-gra" aria-hidden="true"></span>오늘의 감사</label>' +
+          '<textarea id="faithGra" name="gra" rows="3" maxlength="2000" placeholder="오늘 감사한 것 한두 가지"></textarea>' +
+          '<div class="fformfoot">' +
+            '<span class="fhint">' + esc(faithDayLabel(t) + ' · ' + niceDate(todayStr()) + '로 저장돼요') + '</span>' +
+            '<button type="submit">저장</button>' +
+          '</div>' +
+          msg +
+        '</form>' +
+      '</article>';
+  }
+
+  function faithRecHTML(r) {
+    const editing = faithEditId === r.id;
+    const when = r.date ? niceDate(r.date) : '';
+    let body;
+    if (editing) {
+      body = '<div class="frec-edit">' +
+          '<textarea rows="3" maxlength="2000" data-faithfield="med" aria-label="묵상노트 수정" placeholder="묵상노트">' + esc(r.med || '') + '</textarea>' +
+          '<textarea rows="3" maxlength="2000" data-faithfield="gra" aria-label="감사기록 수정" placeholder="감사기록">' + esc(r.gra || '') + '</textarea>' +
+          '<div class="frec-actions">' +
+            '<button type="button" class="fcancel" data-faithcanceledit>취소</button>' +
+            '<button type="button" class="fsave" data-faithsaveedit="' + esc(r.id) + '">저장</button>' +
+          '</div>' +
+        '</div>';
+    } else {
+      body = '<div class="frec-body">' +
+          (r.med ? '<p class="frec-line frec-med"><b>묵상</b>' + esc(r.med).replace(/\n/g, '<br>') + '</p>' : '') +
+          (r.gra ? '<p class="frec-line frec-gra"><b>감사</b>' + esc(r.gra).replace(/\n/g, '<br>') + '</p>' : '') +
+        '</div>' +
+        '<div class="frec-foot">' +
+          '<button type="button" data-faithedit="' + esc(r.id) + '" aria-label="이 기록 수정">수정</button>' +
+          '<button type="button" class="frec-del" data-faithdel="' + esc(r.id) + '" aria-label="이 기록 삭제">삭제</button>' +
+        '</div>';
+    }
+    return '<article class="card frec" data-recid="' + esc(r.id) + '">' +
+        '<header class="frec-head">' +
+          '<span class="frec-day">' + esc(r.label || '기록') + '</span>' +
+          (when ? '<time>' + esc(when) + '</time>' : '') +
+        '</header>' +
+        body +
+      '</article>';
+  }
+
+  function faithRecordsHTML(recs) {
+    if (!recs.length) {
+      return '<article class="card femptycard">' +
+          '<p class="fempty">아직 쌓인 기록이 없어요.<br>오늘 말씀을 읽고 묵상과 감사를 적으면<br>여기에 차곡차곡 쌓여요.</p>' +
+          '<button type="button" class="flink" data-faithtab="today">오늘 말씀으로 가기 →</button>' +
+        '</article>';
+    }
+    const sorted = recs.slice().sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
+    return '<div class="frecs">' + sorted.map(faithRecHTML).join('') + '</div>';
+  }
+
+  function faithRoomHTML() {
+    const t = faithToday();
+    const recs = loadFaithRecords();
+    const body = t
+      ? faithTodayHTML(t) + faithFormHTML(t)
+      : '<article class="card femptycard"><p class="fempty">성경 묵상 데이터를 불러오지 못했어요.</p></article>';
+    return '<div class="faithtabs" role="tablist" aria-label="신앙·마인드 보기">' +
+        '<button type="button" class="ftab' + (faithTab === 'today' ? ' is-on' : '') + '" data-faithtab="today" role="tab" aria-selected="' + (faithTab === 'today') + '">오늘 말씀</button>' +
+        '<button type="button" class="ftab' + (faithTab === 'records' ? ' is-on' : '') + '" data-faithtab="records" role="tab" aria-selected="' + (faithTab === 'records') + '">쌓인 기록' +
+          (recs.length ? '<span class="ftab-n">' + recs.length + '</span>' : '') +
+        '</button>' +
+      '</div>' +
+      '<div class="faithpanel" id="faithTodayPanel"' + (faithTab === 'today' ? '' : ' hidden') + '>' + body + '</div>' +
+      '<div class="faithpanel" id="faithRecPanel"' + (faithTab === 'records' ? '' : ' hidden') + '>' + faithRecordsHTML(recs) + '</div>';
+  }
+
+  function renderFaithRoom() {
+    const sec = $('#tab-faith');
+    if (!sec) return;
+    const room = D.rooms.filter((r) => r.id === 'faith')[0];
+    if (room) sec.innerHTML = roomHTML(room);
+  }
+
+  function faithSaveForm(form) {
+    const medEl = form.querySelector('[name="med"]');
+    const graEl = form.querySelector('[name="gra"]');
+    const med = medEl ? medEl.value.trim() : '';
+    const gra = graEl ? graEl.value.trim() : '';
+    if (!med && !gra) {
+      faithFlash = '묵상이나 감사 중 하나는 적어 주세요.';
+      faithFlashWarn = true;
+      const box = $('#faithMsg');
+      if (box) { box.textContent = faithFlash; box.classList.add('is-warn'); box.hidden = false; }
+      if (medEl) medEl.focus();
+      return;
+    }
+    const t = faithToday();
+    if (!t) return;
+    const recs = loadFaithRecords();
+    recs.push({
+      id: uid(), ts: Date.now(), date: todayStr(), day: t.n,
+      label: faithDayLabel(t), med: med, gra: gra
+    });
+    saveFaithRecords(recs);
+    /* 적었다면 오늘 편은 읽은 것으로 표시 — 다음 날 다음 장으로 넘어갈 수 있게 */
+    const st = loadFaithState();
+    st.done[t.n] = todayStr();
+    saveFaithState(st);
+    faithFlash = '저장했어요 · 쌓인 기록 ' + recs.length;
+    faithFlashWarn = false;
+    renderFaithRoom();
+    renderHome();
+  }
+
+  function faithSaveEdit(id, card) {
+    const medEl = card && card.querySelector('[data-faithfield="med"]');
+    const graEl = card && card.querySelector('[data-faithfield="gra"]');
+    const med = medEl ? medEl.value.trim() : '';
+    const gra = graEl ? graEl.value.trim() : '';
+    if (!med && !gra) { if (medEl) medEl.focus(); return; }
+    saveFaithRecords(loadFaithRecords().map((r) => r.id === id ? Object.assign({}, r, { med: med, gra: gra }) : r));
+    faithEditId = '';
+    faithFlash = '';
+    renderFaithRoom();
+  }
+
+
+  /* 신앙·마인드 방 조작 */
+  document.addEventListener('click', (e) => {
+    const tabBtn = e.target.closest('[data-faithtab]');
+    if (tabBtn) {
+      faithTab = tabBtn.dataset.faithtab === 'records' ? 'records' : 'today';
+      faithEditId = '';
+      faithFlash = '';
+      renderFaithRoom();
+      return;
+    }
+    const nav = e.target.closest('[data-faithnav]');
+    if (nav) {
+      const days = faithDays();
+      if (!days.length) return;
+      const st = loadFaithState();
+      const n = Math.min(Math.max(st.day + (Number(nav.dataset.faithnav) || 0), 1), days.length);
+      if (n === st.day) return;
+      st.day = n;
+      st.lastOpen = todayStr();
+      saveFaithState(st);
+      faithFlash = '';
+      renderFaithRoom();
+      renderHome();
+      return;
+    }
+    if (e.target.closest('[data-faithdone]')) {
+      const st = loadFaithState();
+      const today = todayStr();
+      if (st.done[st.day] === today) delete st.done[st.day];
+      else st.done[st.day] = today;
+      saveFaithState(st);
+      faithFlash = '';
+      renderFaithRoom();
+      renderHome();
+      return;
+    }
+    const ed = e.target.closest('[data-faithedit]');
+    if (ed) {
+      faithEditId = ed.dataset.faithedit;
+      faithFlash = '';
+      renderFaithRoom();
+      const box = $('.frec[data-recid="' + faithEditId + '"] [data-faithfield="med"]');
+      if (box) box.focus();
+      return;
+    }
+    if (e.target.closest('[data-faithcanceledit]')) {
+      faithEditId = '';
+      renderFaithRoom();
+      return;
+    }
+    const sv = e.target.closest('[data-faithsaveedit]');
+    if (sv) {
+      faithSaveEdit(sv.dataset.faithsaveedit, sv.closest('.frec'));
+      return;
+    }
+    const del = e.target.closest('[data-faithdel]');
+    if (del) {
+      if (!window.confirm('이 기록을 지울까요? 되돌릴 수 없어요.')) return;
+      saveFaithRecords(loadFaithRecords().filter((r) => r.id !== del.dataset.faithdel));
+      faithEditId = '';
+      faithFlash = '';
+      renderFaithRoom();
+      return;
+    }
+  });
+
+  document.addEventListener('submit', (e) => {
+    if (e.target.matches('[data-faithform]')) {
+      e.preventDefault();
+      faithSaveForm(e.target);
+    }
+  });
 
   /* ── 검색 ── */
   function buildIndex() {
@@ -2756,6 +3336,20 @@
         (part.meta || []).forEach((m) => idx.push({ tab: room.id, part: room.id + '-' + part.id, where: room.name + ' · ' + part.title, text: m, kind: '정보' }));
       });
     });
+    allBlogTopics().forEach((t) => {
+      const full = findBlogTopic(t.id);
+      idx.push({ tab: 'sns', part: '', where: 'SNS · 블로그 글 주제', text: t.title + ' ' + (full ? (full.seoTitle || '') + ' ' + (full.keywords || []).join(' ') : ''), kind: '블로그' });
+    });
+    faithDays().forEach((d) => idx.push({
+      tab: 'faith', part: '', where: '신앙·마인드 · 오늘 말씀',
+      text: 'Day ' + d.day + ' ' + d.book + ' ' + d.chapter + '장 ' + d.title + ' ' + (d.summary || []).join(' ') + ' ' + d.verse.text,
+      kind: '성경'
+    }));
+    loadFaithRecords().forEach((r) => idx.push({
+      tab: 'faith', part: '', where: '신앙·마인드 · 쌓인 기록',
+      text: (r.label || '') + ' ' + (r.med || '') + ' ' + (r.gra || ''),
+      kind: '묵상'
+    }));
     loadSchedule('schedule').forEach((it) => idx.push({ tab: 'schedule', part: 'schedCard', where: '다가오는 일정', text: it.text + ' ' + (it.note || '') + ' ' + (it.when || ''), kind: '일정' }));
     loadSchedule('routine').forEach((it) => idx.push({ tab: 'office', part: 'rtHomeCard', where: '홈 · 일일 루틴', text: it.text + ' ' + (it.note || '') + ' ' + (it.when || ''), kind: '루틴' }));
 
@@ -2915,7 +3509,6 @@
     }
     const rk = e.target.closest('[data-rk]');
     if (rk && rk.closest('#roomGrid')) {
-      if (Date.now() < roomDragBlockUntil) return;
       reorderRoom(rk.dataset.rid, Number(rk.dataset.rk));
       return;
     }
@@ -3235,190 +3828,10 @@
     }
   });
 
-  /* ── 방 카드 직접 끌기 (Pointer Events — iOS Safari 손가락 터치 포함) ── */
-  let roomDrag = null;
-  let roomDragBlockUntil = 0;
-  let dragScrollTimer = null;
-
-  function ghostFollow(d) {
-    if (!d || !d.ghost) return;
-    d.ghost.style.transform = 'translate3d(' + (d.x - d.offX - d.gx) + 'px,' + (d.y - d.offY - d.gy) + 'px,0) scale(1.04)';
-  }
-
-  /* 손가락 위치를 보고 '놓일 자리'를 실시간으로 비벼 넣는다 (대상 카드가 밀리며 빈 자리가 보인다) */
-  function placeDragCard(d) {
-    const grid = $('#roomGrid');
-    if (!grid || !d || !d.el) return;
-    const ph = d.el;
-    const others = $$('#roomGrid .rcard').filter((c) => c !== ph);
-    let ref = null;
-    for (let i = 0; i < others.length; i++) {
-      const r = others[i].getBoundingClientRect();
-      const before = (d.y < r.top) || (d.y <= r.bottom && d.x < r.left + r.width / 2);
-      if (before) { ref = others[i]; break; }
-    }
-    if (ref) {
-      if (ph.nextElementSibling !== ref) grid.insertBefore(ph, ref);
-    } else if (grid.lastElementChild !== ph) {
-      grid.appendChild(ph);
-    }
-    /* 끌고 있는 동안에는 1번 자리 전체 너비가 지금 첫 카드 따라 움직이도록 포지션 표시도 갱신 */
-    const cards = $$('#roomGrid .rcard');
-    cards.forEach((c, idx) => { if (c.hasAttribute('data-pos')) c.setAttribute('data-pos', String(idx + 1)); });
-  }
-
-  function startRoomDrag(d) {
-    if (!d || d.active || !d.el || !d.el.isConnected) return;
-    const rect = d.el.getBoundingClientRect();
-    d.active = true;
-    clearTimeout(d.hold);
-    d.offX = d.x - rect.left;
-    d.offY = d.y - rect.top;
-    d.gx = rect.left;
-    d.gy = rect.top;
-    const g = d.el.cloneNode(true);
-    g.removeAttribute('data-drag');
-    g.removeAttribute('id');
-    g.setAttribute('aria-hidden', 'true');
-    g.classList.add('rcard-ghost');
-    g.style.width = rect.width + 'px';
-    g.style.height = rect.height + 'px';
-    g.style.left = rect.left + 'px';
-    g.style.top = rect.top + 'px';
-    document.body.appendChild(g);
-    d.ghost = g;
-    d.el.classList.add('is-hold');
-    const gridEl = $('#roomGrid');
-    if (gridEl) gridEl.classList.add('is-dragging');
-    if (!roomEditing) {
-      const hint = $('#roomHint');
-      if (hint) hint.textContent = '놓으면 이 순서로 저장';
-    }
-    document.body.classList.add('is-room-dragging');
-    if (d.el.setPointerCapture) { try { d.el.setPointerCapture(d.pid); } catch (err) {} }
-    ghostFollow(d);
-    placeDragCard(d);
-    if (navigator.vibrate) { try { navigator.vibrate(8); } catch (err) {} }
-    startDragScroll();
-  }
-
-  function endRoomDrag(save) {
-    const d = roomDrag;
-    roomDrag = null;
-    stopDragScroll();
-    if (!d) return;
-    clearTimeout(d.hold);
-    if (d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
-    if (d.el && d.el.classList) d.el.classList.remove('is-hold');
-    const gridEl = $('#roomGrid');
-    if (gridEl) gridEl.classList.remove('is-dragging');
-    document.body.classList.remove('is-room-dragging');
-    if (!d.active) return;
-    roomDragBlockUntil = Date.now() + 400;
-    if (save) {
-      const grid = $('#roomGrid');
-      const order = grid ? $$('#roomGrid .rcard').map((c) => c.dataset.drag).filter(Boolean) : [];
-      if (order.length) saveRoomOrder(order);
-    }
-    renderHome();
-  }
-
-  /* 화면 가장자리로 끌면 자동 스크롤 — 맨 아래 카드를 1번까지 올릴 수 있게 */
-  function dragScrollTick() {
-    const d = roomDrag;
-    if (!d || !d.active) { dragScrollTimer = null; return; }
-    const edge = 78;
-    const h = window.innerHeight || 640;
-    let dy = 0;
-    if (d.y < edge) dy = -Math.min(18, Math.ceil((edge - d.y) / 4));
-    else if (d.y > h - edge) dy = Math.min(18, Math.ceil((d.y - (h - edge)) / 4));
-    if (dy) {
-      const before = window.pageYOffset;
-      window.scrollBy(0, dy);
-      if (window.pageYOffset !== before) placeDragCard(d);
-    }
-    dragScrollTimer = requestAnimationFrame(dragScrollTick);
-  }
-  function startDragScroll() {
-    if (!dragScrollTimer) dragScrollTimer = requestAnimationFrame(dragScrollTick);
-  }
-  function stopDragScroll() {
-    if (dragScrollTimer) { cancelAnimationFrame(dragScrollTimer); dragScrollTimer = null; }
-  }
-
-  /* 꾹 눌러 집기 — 편집 버튼 없이도 손가락으로 바로 옮긴다 */
-  const HOLD_MS = 360;        /* 평소: 약 0.36초 꾹 */
-  const HOLD_MS_EDIT = 240;   /* 순서 편집 중에는 조금 더 빨리 */
-
-  document.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (!e.target.closest) return;
-    if (e.target.closest('.rmove')) return;          /* ↑ ↓ 버튼은 그대로 누르게 */
-    const card = e.target.closest('#roomGrid .rcard[data-drag]');
-    if (!card) return;
-    if (roomDrag) { clearTimeout(roomDrag.hold); roomDrag = null; }
-    roomDrag = {
-      id: card.dataset.drag, el: card, pid: e.pointerId,
-      sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY,
-      active: false, ghost: null, hold: null
-    };
-    /* 꾹 누르면 집히고, 그 전에 움직이면 스크롤·탭으로 본다 */
-    roomDrag.hold = setTimeout(() => {
-      const d = roomDrag;
-      if (d && !d.active) startRoomDrag(d);
-    }, roomEditing ? HOLD_MS_EDIT : HOLD_MS);
-  }, { passive: true });
-
-  document.addEventListener('pointermove', (e) => {
-    const d = roomDrag;
-    if (!d || e.pointerId !== d.pid) return;
-    d.x = e.clientX;
-    d.y = e.clientY;
-    if (!d.active) {
-      const dist = Math.abs(d.x - d.sx) + Math.abs(d.y - d.sy);
-      if (!roomEditing) {
-        /* 꾹 누르기 전에 손가락이 움직이면 화면 스크롤·짧은 탭으로 보고 취소 */
-        if (dist > 10) { clearTimeout(d.hold); roomDrag = null; }
-        return;
-      }
-      if (dist < 9) return;
-      startRoomDrag(d);
-    }
-    ghostFollow(d);
-    placeDragCard(d);
-    if (e.cancelable) e.preventDefault();
-  }, { passive: false });
-
-  /* 꾹 눌러 끌기 시작한 뒤에는 화면이 같이 스크롤되지 않게 (iOS Safari는 touchmove로 막아야 한다) */
-  const roomGridTouch = $('#roomGrid');
-  if (roomGridTouch) {
-    roomGridTouch.addEventListener('touchmove', (e) => {
-      if (roomDrag && roomDrag.active && e.cancelable) e.preventDefault();
-    }, { passive: false });
-  }
-  /* 카드를 꾹 누를 때 iOS 복사·공유 메뉴(콜아웃)가 뜨지 않게 */
+  /* ── 방 카드 순서는 '순서 변경' 모드의 위·아래 버튼으로만 바꾼다 ──
+     (아이폰 실기기에서 꾹 눌러 끌기가 동작하지 않아 길게 누르기 드래그는 뺐다) */
   document.addEventListener('contextmenu', (e) => {
     if (e.target.closest && e.target.closest('#roomGrid .rcard')) e.preventDefault();
-  });
-  /* 꾹 눌러 옮긴 직후 손을 뗄 때 따라오는 클릭으로 방에 들어가지 않게 */
-  document.addEventListener('click', (e) => {
-    if (Date.now() >= roomDragBlockUntil) return;
-    if (e.target.closest && e.target.closest('#roomGrid .rcard')) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  }, true);
-
-  document.addEventListener('pointerup', (e) => {
-    const d = roomDrag;
-    if (!d || e.pointerId !== d.pid) return;
-    endRoomDrag(true);
-  });
-
-  document.addEventListener('pointercancel', (e) => {
-    const d = roomDrag;
-    if (!d || e.pointerId !== d.pid) return;
-    endRoomDrag(true);
   });
 
   /* ── 루틴 항목 끌어서 순서 바꾸기 (⠿ 손잡이) ── */
@@ -3545,7 +3958,6 @@
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (rtDrag) { endRtDrag(true); return; }
-    if (roomDrag) { endRoomDrag(false); return; }
     if (roomEditing) { roomEditing = false; renderHome(); }
   });
 
@@ -3573,6 +3985,11 @@
       const tile = e.target.closest('[data-snsopen]');
       e.preventDefault();
       if (!snsEditing) openPartSheet(tile.dataset.snsopen);
+      return;
+    }
+    if (e.target && e.target.closest && e.target.closest('[data-btopen]')) {
+      e.preventDefault();
+      openBlogSheet(e.target.closest('[data-btopen]').dataset.btopen);
       return;
     }
     if (e.target && e.target.closest && e.target.closest('#heroToday')) {
@@ -3881,6 +4298,11 @@
       closePartSheet();
       return;
     }
+    if (e.key === 'Escape' && blogOpenId) {
+      e.preventDefault();
+      closeBlogSheet();
+      return;
+    }
     if (e.key === 'Escape' && snsEditing) {
       e.preventDefault();
       snsEditing = false;
@@ -4014,6 +4436,7 @@
     renderHome();
     renderSched();
     renderRoutine();
+    renderFaithRoom();
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDayChange(); });
   window.addEventListener('focus', checkDayChange);
