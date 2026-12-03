@@ -491,7 +491,7 @@
         );
       }
       return (
-        '<button type="button" class="rcard tone-' + r.tone + '" data-goto="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 방 상세 보기">' +
+        '<button type="button" class="rcard tone-' + r.tone + '" data-drag="' + esc(r.id) + '" data-pos="' + (i + 1) + '" data-goto="' + esc(r.id) + '" aria-label="' + esc(r.name) + ' 방 상세 보기 — 꾹 누르면 순서를 바꿀 수 있어요">' +
           head +
           '<span class="rlines">' + lines + '</span>' +
           '<span class="rbtn">상세 보기 <i aria-hidden="true">→</i></span>' +
@@ -523,7 +523,7 @@
       btn.setAttribute('aria-pressed', String(roomEditing));
       btn.setAttribute('aria-label', roomEditing ? '방 순서 편집 완료' : '방 카드 순서 편집');
     }
-    if (hint) hint.textContent = roomEditing ? '끌어서 이동 · ↑↓' : gridRooms().length + '개 · 끌어서 순서 바꾸기';
+    if (hint) hint.textContent = roomEditing ? '끌어서 이동 · ↑↓' : gridRooms().length + '개 · 꾹 눌러서 순서 바꾸기';
   }
 
   /* 히어로 배너 오른쪽 아래 — 이번 달 할 일 고정 메모지 (전체 항목) */
@@ -3288,6 +3288,12 @@
     document.body.appendChild(g);
     d.ghost = g;
     d.el.classList.add('is-hold');
+    const gridEl = $('#roomGrid');
+    if (gridEl) gridEl.classList.add('is-dragging');
+    if (!roomEditing) {
+      const hint = $('#roomHint');
+      if (hint) hint.textContent = '놓으면 이 순서로 저장';
+    }
     document.body.classList.add('is-room-dragging');
     if (d.el.setPointerCapture) { try { d.el.setPointerCapture(d.pid); } catch (err) {} }
     ghostFollow(d);
@@ -3304,6 +3310,8 @@
     clearTimeout(d.hold);
     if (d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
     if (d.el && d.el.classList) d.el.classList.remove('is-hold');
+    const gridEl = $('#roomGrid');
+    if (gridEl) gridEl.classList.remove('is-dragging');
     document.body.classList.remove('is-room-dragging');
     if (!d.active) return;
     roomDragBlockUntil = Date.now() + 400;
@@ -3338,20 +3346,27 @@
     if (dragScrollTimer) { cancelAnimationFrame(dragScrollTimer); dragScrollTimer = null; }
   }
 
+  /* 꾹 눌러 집기 — 편집 버튼 없이도 손가락으로 바로 옮긴다 */
+  const HOLD_MS = 360;        /* 평소: 약 0.36초 꾹 */
+  const HOLD_MS_EDIT = 240;   /* 순서 편집 중에는 조금 더 빨리 */
+
   document.addEventListener('pointerdown', (e) => {
-    if (!roomEditing) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (!e.target.closest) return;
     if (e.target.closest('.rmove')) return;          /* ↑ ↓ 버튼은 그대로 누르게 */
     const card = e.target.closest('#roomGrid .rcard[data-drag]');
     if (!card) return;
+    if (roomDrag) { clearTimeout(roomDrag.hold); roomDrag = null; }
     roomDrag = {
       id: card.dataset.drag, el: card, pid: e.pointerId,
       sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY,
       active: false, ghost: null, hold: null
     };
-    /* 꾹 누르기(240ms)만으로도 집히고, 움직이면 바로 끌린다 */
-    roomDrag.hold = setTimeout(() => { const d = roomDrag; if (d && !d.active) startRoomDrag(d); }, 240);
+    /* 꾹 누르면 집히고, 그 전에 움직이면 스크롤·탭으로 본다 */
+    roomDrag.hold = setTimeout(() => {
+      const d = roomDrag;
+      if (d && !d.active) startRoomDrag(d);
+    }, roomEditing ? HOLD_MS_EDIT : HOLD_MS);
   }, { passive: true });
 
   document.addEventListener('pointermove', (e) => {
@@ -3360,13 +3375,39 @@
     d.x = e.clientX;
     d.y = e.clientY;
     if (!d.active) {
-      if (Math.abs(d.x - d.sx) + Math.abs(d.y - d.sy) < 9) return;
+      const dist = Math.abs(d.x - d.sx) + Math.abs(d.y - d.sy);
+      if (!roomEditing) {
+        /* 꾹 누르기 전에 손가락이 움직이면 화면 스크롤·짧은 탭으로 보고 취소 */
+        if (dist > 10) { clearTimeout(d.hold); roomDrag = null; }
+        return;
+      }
+      if (dist < 9) return;
       startRoomDrag(d);
     }
     ghostFollow(d);
     placeDragCard(d);
     if (e.cancelable) e.preventDefault();
   }, { passive: false });
+
+  /* 꾹 눌러 끌기 시작한 뒤에는 화면이 같이 스크롤되지 않게 (iOS Safari는 touchmove로 막아야 한다) */
+  const roomGridTouch = $('#roomGrid');
+  if (roomGridTouch) {
+    roomGridTouch.addEventListener('touchmove', (e) => {
+      if (roomDrag && roomDrag.active && e.cancelable) e.preventDefault();
+    }, { passive: false });
+  }
+  /* 카드를 꾹 누를 때 iOS 복사·공유 메뉴(콜아웃)가 뜨지 않게 */
+  document.addEventListener('contextmenu', (e) => {
+    if (e.target.closest && e.target.closest('#roomGrid .rcard')) e.preventDefault();
+  });
+  /* 꾹 눌러 옮긴 직후 손을 뗄 때 따라오는 클릭으로 방에 들어가지 않게 */
+  document.addEventListener('click', (e) => {
+    if (Date.now() >= roomDragBlockUntil) return;
+    if (e.target.closest && e.target.closest('#roomGrid .rcard')) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
 
   document.addEventListener('pointerup', (e) => {
     const d = roomDrag;

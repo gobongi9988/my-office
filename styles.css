@@ -1015,6 +1015,7 @@ body { min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom
   border: 1px solid rgba(255, 255, 255, .75);
   border-radius: 24px;
   font: inherit; text-align: left; cursor: pointer;
+  -webkit-touch-callout: none;
   box-shadow: 0 18px 32px -30px rgba(70, 50, 10, .9);
   transition: transform .12s ease, box-shadow .15s ease;
 }
@@ -1706,15 +1707,19 @@ body.sheet-open { overflow: hidden; }
 .roomgrid.is-editing .rcard .rbadge,
 .roomgrid.is-editing .rcard .rbtn { display: none; }
 .roomgrid.is-editing .rcard .rlines { margin-bottom: 10px; }
-/* 끌고 있는 카드가 있던 자리 — 어디로 들어갈지 보이는 빈 자리 */
-.roomgrid.is-editing .rcard.is-hold {
+/* 끌고 있는 카드가 있던 자리 — 어디로 들어갈지 보이는 빈 자리 (순서 편집 · 꾹 눌러 옮기기 공통) */
+.roomgrid .rcard.is-hold {
   background: rgba(246, 198, 65, .1);
   border: 1.5px dashed rgba(190, 145, 30, .85);
   box-shadow: none;
   animation: none;
 }
-.roomgrid.is-editing .rcard.is-hold > * { opacity: .16; }
+.roomgrid .rcard.is-hold > * { opacity: .16; }
 .roomgrid.is-editing .rcard.is-hold::after { opacity: .2; }
+/* 꾹 눌러 집은 순간 — 나머지 카드는 살짝 가라앉아 집힌 카드가 떠 보인다 */
+.roomgrid.is-dragging .rcard:active { transform: none; }
+.roomgrid.is-dragging .rcard:not(.is-hold) { transform: scale(.985); }
+.roomgrid.is-dragging .rcard { -webkit-user-select: none; user-select: none; }
 /* 손끝을 따라 떠오르는 카드 */
 .rcard-ghost {
   position: fixed; z-index: 80; margin: 0;
