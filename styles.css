@@ -1501,6 +1501,11 @@ body.sheet-open { overflow: hidden; }
   padding: 5px 9px; font: inherit; font-size: 10.5px; font-weight: 800; color: #8A7A5A; cursor: pointer;
 }
 .autoedit:active { transform: scale(.95); background: #FBF4E4; }
+.autodel {
+  flex: none; border: 1px solid #F2D6D0; border-radius: 999px; background: #FFFDFC;
+  padding: 5px 9px; font: inherit; font-size: 10.5px; font-weight: 800; color: #B94A3B; cursor: pointer;
+}
+.autodel:active { transform: scale(.95); background: #FCECE9; }
 .autotog {
   flex: none; position: relative; width: 42px; height: 24px; padding: 0;
   border: none; border-radius: 999px; background: #E6DFD0; cursor: pointer;
@@ -1554,6 +1559,7 @@ body.sheet-open { overflow: hidden; }
   font: inherit; font-size: 12.5px; font-weight: 800; color: #8A8272; cursor: pointer;
 }
 .autosegbtn.is-on { background: #23211C; color: #F6C641; }
+.autosegbtn.is-del.is-on { background: #B94A3B; color: #fff; }
 .autochips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .autochips.is-days { margin-top: 8px; }
 .autochip {

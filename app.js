@@ -2079,6 +2079,7 @@
   function autoNorm(a) {
     const o = clone(a);
     o.on = !!a.on;
+    o.deleted = !!a.deleted;
     if (o.repeat === 'once') {
       o.dates = (Array.isArray(a.dates) ? a.dates : []).slice();
       o.days = [];
@@ -2104,7 +2105,7 @@
     return seed.map((a) => {
       const s = byId[a.id];
       if (!s) return a;
-      const patch = { on: s.on };
+      const patch = { on: s.on, deleted: !!s.deleted };
       if (s.time) patch.time = s.time;
       if (Array.isArray(s.days)) patch.days = s.days;
       if (s.repeat) patch.repeat = s.repeat;
@@ -2113,7 +2114,7 @@
     });
   }
   function saveAutomations(list) { write(AUTO_KEY, list.map(autoNorm)); }
-  function autoStateText(a) { return (a.on ? '켜짐' : '일시정지') + ' · ' + autoWhen(a); }
+  function autoStateText(a) { return a.deleted ? '아예 삭제' : (a.on ? '켜짐' : '일시정지') + ' · ' + autoWhen(a); }
   function autoDiff() {
     const byId = {};
     autoSeed().forEach((a) => { byId[a.id] = a; });
@@ -2152,8 +2153,9 @@
     '</div>';
   }
   function automationHTML() {
-    const list = loadAutomations();
-    if (!list.length) return '<div class="empty">등록된 자동화 알림이 없어요.</div>';
+    const list = loadAutomations().filter((a) => !a.deleted);
+    const diffs = autoDiff();
+    if (!list.length) return '<div class="autolist">' + autoBannerHTML(diffs) + '<div class="empty">등록된 자동화 알림이 없어요.</div></div>';
     const row = (a) =>
       '<div class="autorow' + (a.on ? '' : ' is-off') + '" data-autorow="' + esc(a.id) + '">' +
         '<span class="autoic" aria-hidden="true">' + a.icon + '</span>' +
@@ -2162,12 +2164,13 @@
           '<span class="autowhen">' + esc(autoWhen(a)) + '</span>' +
         '</span>' +
         '<button type="button" class="autoedit" data-autoedit="' + esc(a.id) + '" aria-label="' + esc(a.text) + ' 요일·시간 편집">편집</button>' +
-        '<button type="button" class="autotog" role="switch" data-autotoggle="' + esc(a.id) + '" aria-checked="' + (a.on ? 'true' : 'false') + '" aria-label="' + esc(a.text) + (a.on ? ' 알림 끄기' : ' 알림 켜기') + '"><i aria-hidden="true"></i></button>' +
+        '<button type="button" class="autodel" data-autodel="' + esc(a.id) + '" aria-label="' + esc(a.text) + ' 아예 삭제">삭제</button>' +
+        '<button type="button" class="autotog" role="switch" data-autotoggle="' + esc(a.id) + '" aria-checked="' + (a.on ? 'true' : 'false') + '" aria-label="' + esc(a.text) + (a.on ? ' 일시정지' : ' 알림 켜기') + '"><i aria-hidden="true"></i></button>' +
       '</div>';
     const on = list.filter((a) => a.on);
     const off = list.filter((a) => !a.on);
     return '<div class="autolist">' +
-      autoBannerHTML(autoDiff()) +
+      autoBannerHTML(diffs) +
       '<div class="autogroup">켜져 있는 알림<span>' + on.length + '개</span></div>' + on.map(row).join('') +
       (off.length ? '<div class="autogroup">일시정지<span>' + off.length + '개</span></div>' + off.map(row).join('') : '') +
       '</div>' +
@@ -2207,8 +2210,9 @@
       '<div class="autofield">' +
         '<span class="autolabel">상태</span>' +
         '<div class="autoseg" role="group" aria-label="알림 상태">' +
-          '<button type="button" class="autosegbtn' + (d.on ? ' is-on' : '') + '" data-autostate="on" aria-pressed="' + (d.on ? 'true' : 'false') + '">켜짐</button>' +
-          '<button type="button" class="autosegbtn' + (!d.on ? ' is-on' : '') + '" data-autostate="off" aria-pressed="' + (!d.on ? 'true' : 'false') + '">일시정지</button>' +
+          '<button type="button" class="autosegbtn' + (!d.deleted && d.on ? ' is-on' : '') + '" data-autostate="on" aria-pressed="' + (!d.deleted && d.on ? 'true' : 'false') + '">켜짐</button>' +
+          '<button type="button" class="autosegbtn' + (!d.deleted && !d.on ? ' is-on' : '') + '" data-autostate="off" aria-pressed="' + (!d.deleted && !d.on ? 'true' : 'false') + '">일시정지</button>' +
+          '<button type="button" class="autosegbtn is-del' + (d.deleted ? ' is-on' : '') + '" data-autostate="del" aria-pressed="' + (d.deleted ? 'true' : 'false') + '">아예 삭제</button>' +
         '</div>' +
       '</div>' +
       (once
@@ -2237,7 +2241,7 @@
   function openAutoSheet(id) {
     const a = loadAutomations().filter((x) => x.id === id)[0];
     if (!a || !autoSheetEl()) return;
-    autoDraft = { id: id, on: a.on, days: (a.days || []).slice(), time: a.time, repeat: a.repeat, dates: (a.dates || []).slice() };
+    autoDraft = { id: id, on: a.on, deleted: !!a.deleted, days: (a.days || []).slice(), time: a.time, repeat: a.repeat, dates: (a.dates || []).slice() };
     const body = $('#autoSheetBody');
     if (body) { body.innerHTML = autoSheetHTML(a, autoDraft); body.scrollTop = 0; }
     const sub = $('#autoSheetSub');
@@ -2279,6 +2283,7 @@
       return;
     }
     a.on = !!autoDraft.on;
+    a.deleted = !!autoDraft.deleted;
     a.time = autoDraft.time;
     if (a.repeat !== 'once') {
       a.days = uniqueDays(autoDraft.days);
@@ -3663,13 +3668,32 @@
       renderAutoCard(id);
       return;
     }
+    const autoDel = e.target.closest('[data-autodel]');
+    if (autoDel) {
+      const id = autoDel.dataset.autodel;
+      const list = loadAutomations();
+      const it = list.filter((x) => x.id === id)[0];
+      if (!it) return;
+      it.deleted = true;
+      saveAutomations(list);
+      write(AUTO_DISMISS_KEY, '');
+      autoCopyState = { copied: false, fallback: false };
+      renderAutoCard();
+      return;
+    }
     const autoEd = e.target.closest('[data-autoedit]');
     if (autoEd) { openAutoSheet(autoEd.dataset.autoedit); return; }
     if (e.target.closest('[data-autosheetclose]')) { closeAutoSheet(); return; }
     if (e.target.id === 'autoSheet') { closeAutoSheet(); return; }
     const autoSeg = e.target.closest('[data-autostate]');
     if (autoSeg && autoDraft) {
-      autoDraft.on = autoSeg.dataset.autostate === 'on';
+      const st = autoSeg.dataset.autostate;
+      if (st === 'del') {
+        autoDraft.deleted = true;
+      } else {
+        autoDraft.deleted = false;
+        autoDraft.on = st === 'on';
+      }
       redrawAutoSheet();
       return;
     }

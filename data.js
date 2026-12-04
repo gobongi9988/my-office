@@ -595,17 +595,14 @@ window.OFFICE = {
     }
   ],
 
-  /* ── 자동화 알림 현황 (2026-12-01 기준 — 실제 켜고 끄기는 고봉이에게) ── */
+  /* ── 자동화 알림 현황 (2026-12-04 기준 — 실제 켜고 끄기는 고봉이에게) ── */
   automations: [
     { id: 'auto-morning', icon: '☀️', text: '아침 브리핑', when: '매일 09:00', on: true, repeat: 'daily', days: [0, 1, 2, 3, 4, 5, 6], time: '09:00' },
     { id: 'auto-blogexp', icon: '📝', text: '노원구 미달 블로그 체험단 (아침 브리핑에 포함)', when: '매일 09:00', on: true, repeat: 'daily', days: [0, 1, 2, 3, 4, 5, 6], time: '09:00' },
     { id: 'auto-ip', icon: '📘', text: '상표권·IP·라이선스 모닝 패키지', when: '월·수·금 08:30', on: true, repeat: 'weekly', days: [1, 3, 5], time: '08:30' },
     { id: 'auto-news', icon: '📰', text: '브랜드·트렌드·테크 브리핑', when: '월·수·금 08:30', on: true, repeat: 'weekly', days: [1, 3, 5], time: '08:30' },
     { id: 'auto-pay', icon: '🍀', text: '네이버페이 클릭적립', when: '매일 10:00', on: true, repeat: 'daily', days: [0, 1, 2, 3, 4, 5, 6], time: '10:00' },
-    { id: 'auto-book', icon: '📚', text: '도서관 반납 알림', when: '12/1 · 12/8 09:00', on: true, repeat: 'once', dates: ['2026-12-01', '2026-12-08'], time: '09:00' },
-    { id: 'auto-town', icon: '🏘️', text: '상계동 우리 동네 소식', when: '매일 08:00', on: false, repeat: 'daily', days: [0, 1, 2, 3, 4, 5, 6], time: '08:00' },
-    { id: 'auto-job', icon: '💼', text: '수·금 일일알바 알림', when: '매일 11:00', on: false, repeat: 'daily', days: [0, 1, 2, 3, 4, 5, 6], time: '11:00' },
-    { id: 'auto-bubble', icon: '🫧', text: '에어캡 무료나눔 알림', when: '매일 14:00', on: false, repeat: 'daily', days: [0, 1, 2, 3, 4, 5, 6], time: '14:00' }
+    { id: 'auto-book', icon: '📚', text: '도서관 반납 알림', when: '12/1 · 12/8 09:00', on: true, repeat: 'once', dates: ['2026-12-01', '2026-12-08'], time: '09:00' }
   ],
 
   /* ── 생리·컨디션 기록 (기본값 — 브라우저에 저장된 기록이 있으면 그게 우선) ── */
