@@ -378,6 +378,167 @@
     }
   }
 
+  /* ── 어제(지난 7일) 못한 일 모아 보기 — 골라서 오늘 할 일로 옮기기 ──
+     오늘 할 일은 날짜마다 따로 쌓이므로, 못 끝낸 일은 다음 날 직접 불러와야 보인다.
+     지난 7일 중 완료하지 않은 '오늘 할 일'·그날 일정을 모아 어제를 맨 위에 보여 주고,
+     고른 것만 오늘로 옮긴다. 옮긴 원본은 carried 로 표시해 다시 목록에 올리지 않는다. */
+  const CARRY_DAYS = 7;
+  let carryOpen = false;      /* 불러오기 목록 펼침 */
+  let carryScope = '';        /* 'sheet' | 'todo' — 어느 화면에서 펼쳤는지 */
+  let carrySel = {};          /* 후보 key → true */
+  let todoPickOpen = false;   /* 이번 달 TO-DO에서 담기 펼침 */
+
+  function carryNorm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  function scrollNearest(sel) {
+    const el = document.querySelector(sel);
+    if (!el) return;
+    try { el.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+  }
+  function todayHasText(text) {
+    const tx = carryNorm(text);
+    return todayEntries(todayStr()).some((e) => carryNorm(e.text) === tx);
+  }
+  /* 어제부터 7일 전까지 — 같은 내용은 가장 최근 날짜 것만 */
+  function carryCandidates() {
+    const t = todayStr();
+    const out = [];
+    const seen = {};
+    for (let n = 1; n <= CARRY_DAYS; n++) {
+      const d = addDays(t, -n);
+      const push = (kind, id, text) => {
+        const tx = carryNorm(text);
+        if (!tx || seen[tx]) return;
+        seen[tx] = true;
+        out.push({ key: kind + ':' + d + ':' + id, kind: kind, date: d, id: id, text: text, days: n });
+      };
+      loadMyToday(d).forEach((it) => { if (!it.done && !it.carried) push('mine', it.id, it.text); });
+      loadSchedule('schedule').forEach((it) => { if (it.date === d && !it.done && !it.carried) push('sched', it.id, it.text); });
+    }
+    return out.filter((c) => !todayHasText(c.text));
+  }
+  function carryMarkSource(c) {
+    const t = todayStr();
+    if (c.kind === 'sched') {
+      write('schedule', loadSchedule('schedule').map((it) => it.id === c.id ? Object.assign({}, it, { carried: t }) : it));
+    } else {
+      saveMyToday(c.date, loadMyToday(c.date).map((it) => it.id === c.id ? Object.assign({}, it, { carried: t }) : it));
+    }
+  }
+  function carryDayLabel(d, n) {
+    if (n === 1) return '어제 · ' + mdText(d);
+    if (n === 2) return '그저께 · ' + mdText(d);
+    return mdText(d) + ' · ' + n + '일 전';
+  }
+  function carryPickerHTML() {
+    const cands = carryCandidates();
+    if (!cands.length) return '<div class="carrypick"><p class="carrynone">지난 7일 동안 못 끝낸 일이 없어요.</p></div>';
+    const on = cands.filter((c) => carrySel[c.key]).length;
+    const allOn = on === cands.length;
+    let body = '';
+    cands.forEach((c, i) => {
+      const prev = cands[i - 1];
+      if (!prev || prev.date !== c.date) {
+        body += '<div class="carrydate">' + esc(carryDayLabel(c.date, c.days)) +
+          '<span>' + cands.filter((x) => x.date === c.date).length + '건</span></div>';
+      }
+      const sel = !!carrySel[c.key];
+      body += '<button type="button" class="candrow' + (sel ? ' is-on' : '') + '" data-carrysel="' + esc(c.key) + '" role="checkbox" aria-checked="' + sel + '">' +
+          '<span class="candck" aria-hidden="true">' + (sel ? '✓' : '') + '</span>' +
+          '<span class="candtx">' + esc(c.text) + '</span>' +
+          (c.kind === 'sched' ? '<span class="candtag">일정</span>' : '') +
+        '</button>';
+    });
+    return '<div class="carrypick">' +
+      '<div class="carrypickhead"><span>못한 일 <b>' + cands.length + '</b>건 · 담을 것만 골라요</span>' +
+        '<button type="button" class="carryall" data-carryall aria-pressed="' + allOn + '">' + (allOn ? '전체 해제' : '전체 선택') + '</button>' +
+      '</div>' +
+      body +
+      '<div class="carryfoot">' +
+        '<button type="button" class="carryaddbtn" data-carryadd' + (on ? '' : ' disabled') + '>' + (on ? '오늘로 추가 (' + on + ')' : '오늘로 추가') + '</button>' +
+        '<button type="button" class="carrycancel" data-carryclose>닫기</button>' +
+      '</div>' +
+    '</div>';
+  }
+  /* 오늘 할 일 시트·TO-DO 탭 오늘 카드 위에 붙는 한 줄 — 못한 일이 없으면 아예 보이지 않는다 */
+  function carryBarHTML(scope) {
+    const n = carryCandidates().length;
+    const open = carryOpen && carryScope === scope;
+    if (!n && !open) return '';
+    return '<div class="carrywrap">' +
+      '<button type="button" class="carrybtn' + (n ? '' : ' is-none') + (open ? ' is-open' : '') + '" data-carryopen="' + esc(scope) + '" aria-expanded="' + open + '">' +
+        '<span class="carryic" aria-hidden="true">📥</span>' +
+        '<span class="carrytx">' + (n ? '어제 못한 일 ' + n + '건 불러오기' : '어제 못한 일 다 가져왔어요') + '</span>' +
+        (n ? '<span class="carryn">' + n + '</span>' : '<span class="carryck2" aria-hidden="true">✓</span>') +
+      '</button>' +
+      (open ? carryPickerHTML() : '') +
+    '</div>';
+  }
+  function carryImport() {
+    const pick = carryCandidates().filter((c) => carrySel[c.key]);
+    if (!pick.length) { todayNoteShow('담을 일을 먼저 골라 주세요.', true); return; }
+    const d = todayStr();
+    const items = loadMyToday(d);
+    let added = 0;
+    pick.forEach((c) => {
+      const tx = carryNorm(c.text);
+      if (items.some((it) => carryNorm(it.text) === tx)) return;
+      items.push({ id: uid(), text: c.text, done: false, from: c.date });
+      carryMarkSource(c);
+      added++;
+    });
+    saveMyToday(d, items);
+    carrySel = {};
+    carryOpen = false;
+    carryScope = '';
+    refreshTodayAll();
+    if (todaySheetOpen) todayNoteFlash(added ? '못한 일 ' + added + '건을 오늘로 옮겼어요 — 왼쪽 메모지에 바로 보여요' : '이미 오늘 할 일에 다 있어요');
+  }
+
+  /* ── 이번 달 TO-DO에서 골라 오늘 할 일로 담기 ── */
+  function todoLinkedToday(it) {
+    return loadMyToday(todayStr()).some((x) => x.src === 'todo:' + it.id) || todayHasText(it.text);
+  }
+  function todoPickItems() {
+    return loadTodo(todoMonth).filter((it) => !it.done && !todoLinkedToday(it));
+  }
+  function addTodoToToday(id) {
+    const it = loadTodo(todoMonth).filter((x) => x.id === id)[0];
+    if (!it) return false;
+    const d = todayStr();
+    const items = loadMyToday(d);
+    if (items.some((x) => x.src === 'todo:' + id || carryNorm(x.text) === carryNorm(it.text))) return false;
+    items.push({ id: uid(), text: it.text, done: false, src: 'todo:' + id });
+    saveMyToday(d, items);
+    return true;
+  }
+  function todoPickBarHTML() {
+    const m = Number(todoMonth.split('-')[1]);
+    if (!todoPickOpen) {
+      const n = todoPickItems().length;
+      if (!n) return '';
+      return '<div class="carrywrap todopickwrap">' +
+        '<button type="button" class="carrybtn is-green" data-todopickopen aria-expanded="false">' +
+          '<span class="carryic" aria-hidden="true">＋</span>' +
+          '<span class="carrytx">' + m + '월 할 일에서 담기</span>' +
+          '<span class="carryn">' + n + '</span>' +
+        '</button>' +
+      '</div>';
+    }
+    const items = todoPickItems();
+    let body = '<p class="carrynone">' + (items.length ? '＋를 누르면 오늘 할 일에 담겨요.' : '담을 게 없어요 — 다 오늘 할 일에 있거나 끝냈어요.') + '</p>';
+    items.forEach((it) => {
+      body += '<div class="candrow is-static">' +
+        '<span class="candtx">' + esc(it.text) + '</span>' +
+        '<button type="button" class="candadd" data-todotoday="' + esc(it.id) + '" aria-label="' + esc(it.text) + ' 오늘 할 일에 추가">＋ 오늘</button>' +
+      '</div>';
+    });
+    return '<div class="carrywrap todopickwrap"><div class="carrypick is-green">' +
+      '<div class="carrypickhead"><span>' + m + '월 TO-DO <b>' + items.length + '</b>건</span>' +
+        '<button type="button" class="carryall" data-todopickclose>닫기</button>' +
+      '</div>' + body +
+    '</div></div>';
+  }
+
   /* ── 오늘 메모지 — 내가 넣은 오늘 할 일 + 오늘 날짜 일정 ──
      일일 루틴은 홈 배너 바로 아래 '일일 루틴' 카드가 따로 보여 주므로 메모지에는 넣지 않는다 */
   function todayMemoContent() {
@@ -638,7 +799,10 @@
     list += list0.length
       ? list0.map((it, i) => todayRowHTML(it, i, list0.length)).join('')
       : '<div class="empty todayempty">아직 없어요 — 위에 적고 <b>추가</b>를 누르면 왼쪽 메모지에 바로 보여요.</div>';
-    return todayQuickHTML() + '<div class="caldaylist">' + list + '</div>';
+    return todayQuickHTML() +
+      '<div class="carryhost">' + carryBarHTML('sheet') + '</div>' +
+      '<div class="caldaylist">' + list + '</div>' +
+      todoPickBarHTML();
   }
   function openTodaySheet() {
     const el = $('#todaySheet');
@@ -1008,13 +1172,17 @@
   function todoRows(mk) {
     const items = loadTodo(mk);
     if (!items.length) return '<div class="empty">' + esc(monthLabel(mk)) + '에 적어둔 일이 없어요. 아래에 적으면 여기에 쌓여요.</div>';
-    return items.map((it) =>
-      '<div class="row">' +
+    return items.map((it) => {
+      const inToday = !it.done && todoLinkedToday(it);
+      return '<div class="row">' +
         '<button type="button" class="ck' + (it.done ? ' on' : '') + '" data-todock="' + esc(it.id) + '" aria-pressed="' + (!!it.done) + '" aria-label="완료 표시">' + checkSVG() + '</button>' +
         '<span class="row-text' + (it.done ? ' done' : '') + '">' + esc(it.text) + '</span>' +
+        (it.done ? '' : (inToday
+          ? '<span class="todotoday is-in" aria-label="오늘 할 일에 담김">오늘 담김</span>'
+          : '<button type="button" class="todotoday" data-todotoday="' + esc(it.id) + '" aria-label="' + esc(it.text) + ' 오늘 할 일에 추가">＋ 오늘</button>')) +
         '<button type="button" class="del" data-tododel="' + esc(it.id) + '" aria-label="삭제">✕</button>' +
-      '</div>'
-    ).join('');
+      '</div>';
+    }).join('');
   }
   /* ── TO-DO 탭 상단 '오늘 할 일' — 홈 메모지 · 오늘 할 일 시트와 같은 목록을 그대로 쓴다 ── */
   function todoTodayHTML() {
@@ -1026,6 +1194,7 @@
         '<input name="text" type="text" maxlength="90" autocomplete="off" placeholder="오늘 할 일 추가 (예: 병원 예약 전화)" aria-label="오늘 할 일 추가">' +
         '<button type="submit">추가</button>' +
       '</form>' +
+      '<div class="todotodaycarry">' + carryBarHTML('todo') + '</div>' +
       '<div class="list">' + rows + '</div>';
   }
   function renderTodoToday() {
@@ -3475,6 +3644,44 @@
     if (e.target.closest('[data-todaysheetclose]')) { closeTodaySheet(); return; }
     if (e.target.id === 'todaySheet') { closeTodaySheet(); return; }
     if (e.target.closest('[data-todayadd]')) { submitTodayAdd(); return; }
+    /* 어제 못한 일 불러오기 — 펼치기 · 고르기 · 전체 · 오늘로 추가 · 닫기 */
+    const carryOpenBtn = e.target.closest('[data-carryopen]');
+    if (carryOpenBtn) {
+      const sc = carryOpenBtn.dataset.carryopen;
+      if (carryOpen && carryScope === sc) { carryOpen = false; carryScope = ''; }
+      else { carryOpen = true; carryScope = sc; carrySel = {}; }
+      refreshTodayAll();
+      if (carryOpen) scrollNearest(sc === 'sheet' ? '#todaySheetBody .carrypick' : '#todoTodayBody .carrypick');
+      return;
+    }
+    const carryPick = e.target.closest('[data-carrysel]');
+    if (carryPick) {
+      const k = carryPick.dataset.carrysel;
+      if (carrySel[k]) delete carrySel[k]; else carrySel[k] = true;
+      refreshTodayAll();
+      return;
+    }
+    if (e.target.closest('[data-carryall]')) {
+      const cands = carryCandidates();
+      const allOn = cands.every((c) => carrySel[c.key]);
+      carrySel = {};
+      if (!allOn) cands.forEach((c) => { carrySel[c.key] = true; });
+      refreshTodayAll();
+      return;
+    }
+    if (e.target.closest('[data-carryadd]')) { carryImport(); return; }
+    if (e.target.closest('[data-carryclose]')) { carryOpen = false; carryScope = ''; carrySel = {}; refreshTodayAll(); return; }
+    /* 이번 달 TO-DO에서 골라 담기 */
+    if (e.target.closest('[data-todopickopen]')) { todoPickOpen = true; renderTodaySheet(); scrollNearest('#todaySheetBody .todopickwrap'); return; }
+    if (e.target.closest('[data-todopickclose]')) { todoPickOpen = false; renderTodaySheet(); return; }
+    const todotodayBtn = e.target.closest('[data-todotoday]');
+    if (todotodayBtn) {
+      const added = addTodoToToday(todotodayBtn.dataset.todotoday);
+      renderTodo();
+      renderTodaySheet();
+      if (added && todaySheetOpen) todayNoteFlash('오늘 할 일에 담았어요 — 왼쪽 메모지에 바로 보여요');
+      return;
+    }
     if (e.target.closest('[data-todayorder]')) { todayOrdering = !todayOrdering; todayEditingId = ''; refreshTodayAll(); return; }
     const myMov = e.target.closest('[data-todaymove]');
     if (myMov) {
@@ -3597,12 +3804,8 @@
     if (tck) {
       const items = loadTodo(todoMonth).map((it) => it.id === tck.dataset.todock ? Object.assign({}, it, { done: !it.done }) : it);
       saveTodo(todoMonth, items);
-      tck.classList.toggle('on');
-      tck.setAttribute('aria-pressed', tck.classList.contains('on'));
-      const row = tck.closest('.row');
-      const txt = row && row.querySelector('.row-text');
-      if (txt) txt.classList.toggle('done');
-      if (row) row.classList.toggle('is-done');
+      const host = tck.closest('.list');
+      if (host) host.innerHTML = todoRows(todoMonth);
       renderTodoPin();
       renderHome();
       return;
